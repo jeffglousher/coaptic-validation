@@ -20,7 +20,7 @@ CASES = (
 LOOPBACK = b"\x7f\0\0\1"
 
 
-def timeline(raw, expected):
+def timeline(raw, expected, *, terminal=None):
     """Keep record times from the same frames as the validated datagrams."""
     offset = len(PCAP)
     events = []
@@ -29,33 +29,41 @@ def timeline(raw, expected):
         seconds, micros, size = struct.unpack_from("<III", raw, offset)
         events.append((seconds * 1000000 + micros, src, dst, data))
         offset += 16 + size
-    require(len(events) == expected, "incomplete capture")
+    require(len(events) in (expected, terminal), "incomplete capture")
     return events
 
 
-def publisher(events):
-    """OBS_12 uses an independent PUT client on the stock server tap."""
+def publisher(events, *, restart=False):
+    """OBS_06 and OBS_12 use an independent PUT client on the stock server tap."""
     pub, server = events[0][1:3]
     client = events[2][1]
     require(len({pub, client, server}) == 3, "publisher identity")
     mids = set()
-    for n, i in enumerate((0, 4, 8, 14, 16, 18, 22, 26), 1):
+    if restart:
+        starts, notify, replies = (0, 4, 8, 12, 16, 18, 20, 24, 28), (2, 3, 4, 8, 9), (17, 19, 21)
+    else:
+        starts, notify, replies = (0, 4, 8, 14, 16, 18, 22, 26), (2, 3, 7, 8), (15, 17, 19)
+    for n, i in enumerate(starts, 1):
         _, src, dst, data = events[i]
         mid = data[2:4]
         token = bytes([n])
-        body = b"obs-1" if n in (2, 5, 7) else b"obs-0"
+        second = n % 2 == 0 if restart else n in (2, 5, 7)
+        body = b"obs-1" if second else b"obs-0"
         # CON PUT /obs with text/plain. Keep wire.decode scoped to GET.
         request = wire.header(wire.CON, 3, mid, token) + b"\xb3obs\x10\xff" + body
         require((src, dst) == (pub, server) and data == request and mid not in mids, "publisher PUT")
         mids.add(mid)
         # A change may be emitted before the corresponding PUT response.
         j = i + 1
-        if n in (2, 3, 7, 8) and events[j][1:3] == (server, client):
+        if n in notify and events[j][1:3] == (server, client):
             j += 1
         require(events[j][1:] == (server, pub, wire.header(wire.ACK, 68, mid, token)), "publisher ACK")
-    gaps = [events[j + 1][0] - events[j][0] for j in (15, 17, 19)]
-    require(min(gaps) >= 950000, "short publisher interval")
-    return [e for e in events if pub not in e[1:3]], gaps
+    gaps = [events[j + 1][0] - events[j][0] for j in replies]
+    require(min(gaps) >= (1000000 if restart else 950000), "short publisher interval")
+    exchanges = [e for e in events if pub not in e[1:3]]
+    require(len(exchanges) == 14 and all({e[1], e[2]} == {client, server} for e in exchanges),
+            "publisher and observer must share one server")
+    return exchanges, gaps
 
 
 def owner(events, dual):
@@ -82,9 +90,13 @@ def representation(message, token, body, previous):
     return sequence, 12 in options
 
 
-def stock_signature(messages):
+def stock_signature(messages, *, restart=False):
     """Identify the specific coap 0.28.1 fault separately from any wire failure."""
-    for i, sequence in zip((1, 2, 4, 9, 10, 12), (0, 1, 2, 5, 6, 7), strict=True):
+    if restart:
+        notes, sequences = (2, 4, 6, 10, 12), (0, 1, 2, 3, 6, 7, 8)
+    else:
+        notes, sequences = (2, 4, 10, 12), (0, 1, 2, 5, 6, 7)
+    for i, sequence in zip(sorted((1, 9, *notes)), sequences, strict=True):
         r = messages[i]
         # observer.rs uses the high four bytes of FNV-1a for the ETag.
         value = 0xcbf29ce484222325
@@ -96,7 +108,7 @@ def stock_signature(messages):
             return False
     return (all(messages[i].type == wire.NON for i in (1, 9))
             and all(int.from_bytes(messages[i].mid, "big") == n
-                    for n, i in enumerate((2, 4, 10, 12), 1)))
+                    for n, i in enumerate(notes, 1)))
 
 
 def replay(raw, client, server):
@@ -152,9 +164,19 @@ def replay(raw, client, server):
     return facts, tuple(event[3] for event in t)
 
 
-def audit(raw, pin, suite, library, acquisition):
+def check_history(seen, history):
+    # Registration and recovery are independent exchanges. Changing one
+    # half, port numbers or timestamps must not disguise a copied series.
+    for series in (history[:6], history[8:]):
+        if series:
+            require(series not in seen, "reused owner history")
+            seen.add(series)
+
+
+def audit(raw, pin, suite, library, acquisition, *, receipt_version=8):
+    require(receipt_version in (8, 10), "unsupported OBS_12 receipt version")
     require(acquisition is not None, "hosted receipt required")
-    report = census.audit(raw, pin, suite, library, acquisition=acquisition)
+    report = census.audit(raw, pin, suite, library, acquisition=acquisition, pre_reset=receipt_version == 8)
     require("OBS" in report["bound_groups"], "missing hosted OBS receipt")
     scheduled = [r for r in report["rows"] if r["id"] == "TD_COAP_OBS_12"]
     grades = {(r["client"], r["server"]): r["status"] for r in scheduled}
@@ -180,8 +202,7 @@ def audit(raw, pin, suite, library, acquisition):
         except (ValueError, wire.Mismatch) as exc:
             row.update(status="TRACE_MISMATCH", reason=str(exc))
             continue
-        require(history not in seen, "reused owner history")
-        seen.add(history)
+        check_history(seen, history)
         ok = not facts["missing_format"] and facts["registrations"] == ["ACK", "ACK"]
         row.update(facts, status="WIRE_VERIFIED" if ok else "WIRE_FAILURE")
         if group_trial:
@@ -202,10 +223,13 @@ def main():
     cli.add_argument("archive", type=Path)
     for name in ("sha256", "suite", "library", "acquisition"):
         cli.add_argument("--" + name, required=True)
+    cli.add_argument("--receipt-version", type=int, choices=(8, 10), default=8,
+                     help="hosted roster at the pinned suite revision (default 8)")
     args = cli.parse_args()
     try:
         with args.archive.open("rb") as stream:
-            result = audit(stream.read(LIMIT + 1), args.sha256, args.suite, args.library, args.acquisition)
+            result = audit(stream.read(LIMIT + 1), args.sha256, args.suite, args.library, args.acquisition,
+                           receipt_version=args.receipt_version)
     except (EOFError, KeyError, OSError, RuntimeError, ValueError, TypeError, zipfile.BadZipFile, zlib.error):
         cli.exit(2, "Check the archive, source and acquisition pins, and independent capture histories.\n")
     print(json.dumps(result, sort_keys=True, indent=2))

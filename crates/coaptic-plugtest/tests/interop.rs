@@ -242,7 +242,11 @@ fn verdict(r: &runner::TdResult) -> Verdict {
                 && r.pair.server == "coap-rs"
                 && !matches!(
                     r.id.as_str(),
-                    "TD_COAP_OBS_01" | "TD_COAP_OBS_09" | "TD_COAP_OBS_10" | "TD_COAP_OBS_12"
+                    "TD_COAP_OBS_01"
+                        | "TD_COAP_OBS_06"
+                        | "TD_COAP_OBS_09"
+                        | "TD_COAP_OBS_10"
+                        | "TD_COAP_OBS_12"
                 );
             let transport_gap =
                 catalog::DTLS.contains(&r.id.as_str()) && catalog::skip_reason(&r.id).is_some();
@@ -271,7 +275,7 @@ fn census_report(
 ) -> serde_json::Value {
     let Some([suite, library, run, attempt]) = source else {
         return serde_json::json!({
-            "schema": "plugtest-census/7", "group": name, "rows": rows,
+            "schema": "plugtest-census/9", "group": name, "rows": rows,
         });
     };
     for revision in [suite, library] {
@@ -292,7 +296,7 @@ fn census_report(
         );
     }
     serde_json::json!({
-        "schema": "plugtest-census/8", "group": name, "rows": rows,
+        "schema": "plugtest-census/10", "group": name, "rows": rows,
         "acquisition": {"suite": suite, "library": library, "run": run, "attempt": attempt},
     })
 }
@@ -306,13 +310,13 @@ fn census_limits_the_hosted_identity_to_source_and_attempt() {
     assert_eq!(
         report,
         serde_json::json!({
-            "schema": "plugtest-census/8", "group": "OBS", "rows": rows,
+            "schema": "plugtest-census/10", "group": "OBS", "rows": rows,
             "acquisition": {"suite": suite, "library": library, "run": "123", "attempt": "2"},
         })
     );
     assert_eq!(
         census_report("OBS", &rows, None)["schema"],
-        "plugtest-census/7"
+        "plugtest-census/9"
     );
 }
 
@@ -425,7 +429,11 @@ fn assert_suite(name: &str, ids: &[&str], pairs: &[Pair]) {
         }
         if matches!(
             r.id.as_str(),
-            "TD_COAP_OBS_01" | "TD_COAP_OBS_09" | "TD_COAP_OBS_10" | "TD_COAP_OBS_12"
+            "TD_COAP_OBS_01"
+                | "TD_COAP_OBS_06"
+                | "TD_COAP_OBS_09"
+                | "TD_COAP_OBS_10"
+                | "TD_COAP_OBS_12"
         ) && r.pair.server == "coap-rs"
         {
             save_observe_trial(r, "-server");
@@ -1000,7 +1008,28 @@ fn assert_sender_scoped_mids(
     let mut seen = std::collections::HashSet::new();
     packets.retain(|p| seen.insert((p.src, p.dst, p.bytes.clone())));
     let other = if notification == 2 { 4 } else { 2 };
-    for (target, source, valid) in [(0, notification, true), (notification, other, false)] {
+    let mut changes = vec![(notification, other, false)];
+    if id == "TD_COAP_OBS_06" {
+        // Exercise both directions across recovery, including the RST.
+        let opposite = [2_usize, 4, 6, 10, 12]
+            .into_iter()
+            .find(|&i| {
+                [0_usize, 8]
+                    .iter()
+                    .all(|&j| packets[i].bytes[2..4] != packets[j].bytes[2..4])
+            })
+            .unwrap();
+        changes.extend([
+            (8, 0, false),
+            (10, 6, false),
+            (12, 4, false),
+            (8, opposite, true),
+            (0, opposite, true),
+        ]);
+    } else {
+        changes.push((0, notification, true));
+    }
+    for (target, source, valid) in changes {
         let changed = Capture::new();
         for (index, packet) in packets.iter().enumerate() {
             let mut bytes = packet.bytes.clone();
@@ -1220,15 +1249,75 @@ fn check_stock_observe_trial(id: &str) {
         }
         (_, error) => panic!("{id} unexpected stock client outcome {error:?}"),
     }
-    let reverse = runner::run_td(
-        id,
+    if id == "TD_COAP_OBS_11" {
+        let reverse = runner::run_td(
+            id,
+            Pair {
+                client: "coaptic",
+                server: "coap-rs",
+            },
+        );
+        assert!(reverse.error.as_deref().unwrap().starts_with("SKIP:"));
+        assert!(reverse.capture.snapshot().is_empty());
+    }
+}
+
+#[test]
+fn stock_server_restart_requires_reset_quiet_puts_and_recovery() {
+    use coaptic_plugtest::grade::stock_restart_registration_fault as witness;
+    use coaptic_plugtest::pcap::Capture;
+    let catalog = Catalog::load().unwrap();
+    let r = runner::run_td(
+        "TD_COAP_OBS_06",
         Pair {
             client: "coaptic",
             server: "coap-rs",
         },
     );
-    assert!(reverse.error.as_deref().unwrap().starts_with("SKIP:"));
-    assert!(reverse.capture.snapshot().is_empty());
+    save_observe_trial(&r, "-server-control");
+    let grade = catalog.grade_stock_restart(&r.capture);
+    match r.error.as_deref() {
+        None => grade.unwrap(),
+        Some(runner::OBSERVE_SERVER_RESET_REGISTRATION) => {
+            assert!(grade.is_err(), "failed registration cannot pass OBS_06");
+            witness(&r.capture).unwrap();
+            let packets = r.capture.snapshot();
+            let reject = |p| {
+                let changed = Capture::from_packets(p);
+                assert!(witness(&changed).is_err());
+                assert!(catalog.grade_stock_restart(&changed).is_err());
+            };
+            for remove in 0..packets.len() {
+                let mut p = packets.clone();
+                p.remove(remove);
+                reject(p);
+            }
+            for reply in [17, 19, 21] {
+                let mut p = packets.clone();
+                p[reply + 1].t_ns = p[reply].t_ns + 999_999_999;
+                reject(p);
+            }
+            for index in [3, 15, 16, 23, 31] {
+                let mut p = packets.clone();
+                *p[index].bytes.last_mut().unwrap() ^= 1;
+                reject(p);
+            }
+            let mut ack = packets.clone();
+            ack[15].bytes[0] = 0x60;
+            reject(ack);
+            let mut extra = packets.clone();
+            extra.insert(18, packets[14].clone());
+            reject(extra);
+            let mut stale = packets.clone();
+            for p in &mut stale[22..] {
+                if (p.src == packets[2].src || p.dst == packets[2].src) && p.bytes.len() >= 12 {
+                    p.bytes[4..12].copy_from_slice(&packets[2].bytes[4..12]);
+                }
+            }
+            reject(stale);
+        }
+        other => panic!("unexpected stock restart result {other:?}"),
+    }
 }
 
 #[test]

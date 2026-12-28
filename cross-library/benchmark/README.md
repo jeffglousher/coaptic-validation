@@ -149,11 +149,11 @@ python -B plugtest_census.py "$archive" --sha256 "$digest" \
 Get the [run ID and attempt](https://docs.github.com/en/actions/reference/workflows-and-actions/variables)
 from the workflow that uploaded the archive. A rerun keeps the run ID and
 increments the attempt. Supply both values and the source commits independently
-of the ZIP. The reader checks all four values on every version 8 receipt.
+of the ZIP. The reader checks all four values on every version 10 receipt.
 It lists only present, matching groups in `bound_groups`. A missing group
 still counts as missing even when the expected run is known.
 
-For local version 7 receipts, replace `--acquisition` and its value with
+For local version 9 receipts, replace `--acquisition` and its value with
 `--unbound`. The inventory then shows a null acquisition and no bound groups.
 
 For older suite revisions with a Coaptic-only DTLS_03 server, also pass
@@ -162,6 +162,8 @@ For the intermediate fixture with both loss servers but no stock OBS_09
 server, use `--pre-update` with `--unbound` (version 3) or `--acquisition`
 (version 4). For the fixture with stock updates but no stock cancellation,
 use `--pre-cancel` with `--unbound` (version 5) or `--acquisition` (version 6).
+For the fixture with stock cancellation but no stock restart, use
+`--pre-reset` with `--unbound` (version 7) or `--acquisition` (version 8).
 Choose the roster from the pinned source. Earlier fixtures
 permit skips and refuse passes for unavailable roles. The current fixture
 requires both directions to run. Every group in an archive must use the
@@ -177,13 +179,13 @@ claimed outcome.
 Run [plugtest_history.py](plugtest_history.py) with two to eight independently
 pinned archives. Supply the ZIP digest, tested suite and Coaptic commits,
 workflow run and attempt, then the hosted receipt version from that suite
-revision. Use 2, 4, 6 or 8 as described above. The example compares a
-fixture before stock cancellation with the current fixture.
+revision. Use 2, 4, 6, 8 or 10 as described above. The example compares a
+fixture before stock restart with the current fixture.
 
 ```sh
 python -B plugtest_history.py --out comparison \
-  --run "$older_zip" "$older_digest" "$older_suite" "$core" "$older_run.$older_attempt" 6 \
-  --run "$newer_zip" "$newer_digest" "$newer_suite" "$core" "$newer_run.$newer_attempt" 8
+  --run "$older_zip" "$older_digest" "$older_suite" "$core" "$older_run.$older_attempt" 8 \
+  --run "$newer_zip" "$newer_digest" "$newer_suite" "$core" "$newer_run.$newer_attempt" 10
 ```
 
 Use a new output directory. Open `index.html` offline to filter the full
@@ -219,14 +221,41 @@ For CORE_10 through CORE_12, `WRONG_TOKEN_LENGTH` means the request missed
 the test condition. It receives no pass credit and exits with status 1.
 Historical CORE_10 and CORE_12 receipts alone cannot prove token length.
 
+## Replay an Observe client restart
+
+For a hosted version 10 archive, check the two scheduled mixed directions
+and three separate controls against the original packet histories.
+
+```sh
+python -B observe_restart_replay.py "$archive" --sha256 "$digest" \
+  --suite "$suite_commit" --library "$library_commit" --acquisition "$run.$attempt"
+```
+
+Read `scheduled` for the three group verdicts. Only the two rows marked
+`census` under `rows` have corresponding group captures. A focused
+self-pair run cannot supply the missing scheduled self-pair capture.
+The checks follow [RFC 7641 Section 3.5](https://www.rfc-editor.org/rfc/rfc7641.html#section-3.5)
+and the [CoAP#4 OBS_06 fixture](../../crates/coaptic-plugtest/README.md).
+An ACK instead of the expected RST ends the stock client trial early.
+In the other direction the stock server can honor the RST and still
+fail the registration and representation checks. For that direction
+the reader requires nine publisher PUTs and three full seconds of silence
+measured as three separate intervals after Changed responses.
+
+Missing or malformed evidence stays visible. Repeated observer histories
+invalidate the input. Exit 1 retains a failed or incomplete result. Exit 2
+signals invalid inputs. The archive cannot establish application delivery,
+a hardware reboot or compliance beyond this fixture.
+
 ## Replay explicit Observe cancellation
 
 Use the upload digest, tested suite and library commits, and run and attempt
-numbers from the job. The hosted OBS_12 reader requires a version 8 OBS
-receipt to credit a match. It reads the original ZIP without extracting it.
+numbers from the job. The hosted OBS_12 reader requires a matching version 8
+or 10 OBS receipt. The default remains version 8 for older archives. Use
+`--receipt-version 10` for the stock restart roster. It reads the original ZIP without extracting it.
 
 ```sh
-python -B observe_cancel_replay.py "$archive" --sha256 "$digest" \
+python -B observe_cancel_replay.py "$archive" --receipt-version 10 --sha256 "$digest" \
   --suite "$suite_commit" --library "$library_commit" --acquisition "$run.$attempt"
 ```
 
