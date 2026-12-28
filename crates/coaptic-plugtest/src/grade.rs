@@ -1366,7 +1366,10 @@ fn grade_observe_terminal(packets: &[Packet], deleted: bool) -> Result<(), Strin
             } else {
                 Code::CONTENT
             }
-        || reply.options().count() != usize::from(!deleted)
+        // The readback is a separate GET and may carry cache metadata
+        // (RFC 7252 section 5.10.5), including on an error response.
+        || matches!(reply.max_age(), Some(Err(_)))
+        || reply.options().count() != usize::from(!deleted) + usize::from(reply.max_age().is_some())
         || reply.content_format()
             != if deleted {
                 None

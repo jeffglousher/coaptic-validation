@@ -2315,6 +2315,48 @@ fn check_published_terminal(catalog: &Catalog, id: &str, owner: &[coaptic_plugte
     }
     let check = |trial| catalog.grade_stock_terminal(id, &Capture::from_packets(trial));
     check(all.clone()).unwrap();
+    // The plain GET may use default freshness or one explicit Max-Age.
+    // Exercise each shape in both publisher-backed and local traces.
+    for (size, duplicate, valid) in [
+        (None, false, true),
+        (Some(0), false, true),
+        (Some(1), false, true),
+        (Some(4), false, true),
+        (Some(5), false, false),
+        (Some(1), true, false),
+    ] {
+        let mut reply = owner[9].bytes.clone();
+        reply.truncate(4 + usize::from(reply[0] & 15));
+        let changed = id == "TD_COAP_OBS_08";
+        if changed {
+            reply.extend_from_slice(&[0xc1, 42]);
+        }
+        if let Some(n) = size {
+            // Delta from Content-Format (12) or from the message header.
+            let len: u8 = n;
+            if changed {
+                reply.push(0x20 | len);
+            } else {
+                reply.extend_from_slice(&[0xd0 | len, 1]);
+            }
+            reply.extend_from_slice(&[5; 5][..usize::from(len)]);
+            if duplicate {
+                reply.extend_from_slice(&[0x01, 5]);
+            }
+        }
+        if changed {
+            reply.extend_from_slice(b"\xffobs-1");
+        }
+        let mut published = all.clone();
+        published[17].bytes = reply.clone();
+        let mut local = owner.to_vec();
+        local[9].bytes = reply;
+        assert_eq!(check(published).is_ok(), valid);
+        assert_eq!(
+            catalog.grade(id, &Capture::from_packets(local)).is_ok(),
+            valid
+        );
+    }
     for i in 0..all.len() {
         let mut missing = all.clone();
         missing.remove(i);
