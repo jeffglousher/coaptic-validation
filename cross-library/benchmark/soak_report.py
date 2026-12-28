@@ -88,6 +88,10 @@ def record(root, common, pin, runner):
         version = plan["versions"][key]
         require(re.fullmatch(r"(?:libcoap )?[0-9]+(?:\.[0-9]+){2}", version), "unexpected version")
         peers[key] = dict(version=version, image=plan["hashes"][key], periods=[])
+    if result["periods"]:
+        for key, worker in audit.worker_map(files, plan).items():
+            if worker["pid"] != worker["launcher"]:
+                peers[key]["child_image"] = worker["image"]
     for i in range(result["periods"]):
         epoch = audit.epoch(files[f"{i:02}.json.gz"])
         for key, peer in peers.items():
@@ -115,6 +119,8 @@ def csv_bytes(rows):
 
 def operations_csv(data):
     fields = ("slot", "group", "outcome", "start_ns", "ns", "slip_ns", "gap_ns", "datagrams")
+    if "variation" in data:
+        fields += ("position", "offset_ns", "change_ns")
     yield ("server", "period", *fields)
     for key, peer in data["peers"].items():
         for p in peer["periods"]:
@@ -137,19 +143,20 @@ def ms(ns):
 
 def summary_rows(peer):
     v = peer["verdict"]
+    extra = "variation" in peer
     yield "Version", peer["version"]
     yield "Verdict", v["status"] if v else "No verdict"
     yield "Recorded datagrams", str(peer["datagrams"])
     if v:
         for field, label in (("verified", "Useful reads / 1,560"), ("blocks", "Downloads / 300"),
-                             ("abandoned", "Abandoned / 60"), ("recovered", "Recovery / 120"),
+                             ("abandoned", "Abandoned / 60"), ("recovered", "Verified recovery reads / 120" if extra else "Recovery / 120"),
                              ("failures", "Errors"), ("slow", "Over 100 ms"), ("late", "Over 1 s late"),
                              ("short_gaps", "Under 6 s quiet")):
             yield label, str(v[field])
         yield "Diagnostics to review", "Yes" if v.get("diagnostic_review") else "No"
         yield "First steady p95 (ms)", ms(v["first_p95_ns"])
         yield "Last steady p95 (ms)", ms(v["last_p95_ns"])
-        yield "Steady p95 change (ms)", ms(v["drift_ns"])
+        yield ("Last minus first steady p95 (ms)" if extra else "Steady p95 change (ms)"), ms(v["drift_ns"])
         yield "Download p95 (ms)", ms(v["block_p95_ns"])
         yield "First end private (B)", f"{v['private_at_first_end']:,}"
         yield "Peak private growth (B)", f"{v['peak_private_growth']:,}"
@@ -157,6 +164,23 @@ def summary_rows(peer):
         yield "Server CPU (s)", str(v["cpu_seconds"])
         cpu = v["cpu_seconds"] * 1000
         yield "CPU / useful read (ms)", f"{cpu / v['verified']:.6f}" if v["verified"] else "—"
+
+    if "variation" in peer:
+        a = peer["variation"]
+        rate = a["reads_per_second"]
+        yield "Verified reads/s over run", "—" if rate is None else f"{rate:.6f}"
+        for label in ("steady", "burst"):
+            item = a[label]
+            yield label.title() + " adjacent pairs", str(item["pairs"])
+            yield label.title() + " adjacent absolute change p95 (ms)", ms(item["change_p95_ns"])
+        yield "Measured spans / 60", str(a["recoveries"])
+        yield "Short gaps in sampled periods", str(a["short_gaps"])
+        yield "Recovery span p95 (ms)", ms(a["recovery_p95_ns"])
+        yield "Flat CPU windows", f"{a['flat_windows']} / {len(a['windows'])}" if a["windows"] else "—"
+        value = a["smallest_increase_seconds"]
+        yield "Smallest CPU increase (ms)", f"{value * 1000:.6g}" if value is not None else "—"
+        for key, label in (("private_change", "Private"), ("rss_change", "RSS")):
+            yield label + " end change (B)", "—" if a[key] is None else f"{a[key]:+,}"
 
 
 def table(data):
@@ -180,6 +204,12 @@ def markdown(data):
               "be below the counter resolution. The peak working set can include startup.", "",
               "[Details](index.html) · [Record](record.json) · [Operations](operations.csv) · "
               "[Process samples](samples.csv)", "", f"Capture `{data['capture']}`", ""]
+    for key, peer in data["peers"].items():
+        if "child_image" in peer:
+            lines.extend([f"{key} launcher `{peer['image']}` · sampled UDP child `{peer['child_image']}`", ""])
+    if "variation" in data:
+        lines.extend(["## Variation within the schedule", "", *[s + "\n" for s in data["variation"]],
+                      "[Dispatch positions](rotation.csv) · [CPU and recovery windows](windows.csv)", ""])
     return "\n".join(lines).encode()
 
 
@@ -271,6 +301,11 @@ def details(key, peer, points, ceilings):
     status = peer["verdict"]["status"] if peer["verdict"] else "No verdict"
     out = [f'<details data-key="{key}" data-grade="{status}"><summary>{key} · {status}</summary>',
            f'<p>Executable SHA-256 <code>{peer["image"]}</code></p>']
+    if "child_image" in peer:
+        out[-1] = (f'<p>Launcher SHA-256 <code>{peer["image"]}</code></p>'
+                   f'<p>Sampled UDP child SHA-256 <code>{peer["child_image"]}</code></p>')
+    elif "variation" in peer and peer["periods"]:
+        out.append("<p>CPU and memory samples cover the launched UDP process.</p>")
     times = [["Read", "Planned", "Tried", "Verified", "p50", "p95", "p99", "Max"]]
     for group, r in peer["latency"].items():
         times.append([group, r["planned"], r["attempted"], r["completed"],
@@ -278,19 +313,75 @@ def details(key, peer, points, ceilings):
     out.append(html_table("Verified read durations in ms, nearest rank", times))
     if points:
         out.append('<div class="plots">')
-        for j, label in enumerate(("Steady p95", "Recovery download", "End private"), 1):
+        download = "Replacement download" if "variation" in peer else "Recovery download"
+        for j, label in enumerate(("Steady p95", download, "End private"), 1):
             out.append(plot(label, [p[j] for p in points], ceilings[j-1], "B" if j == 3 else "ms"))
         out.append("</div>")
-        values = [["Period", "Steady p95 (ms)", "Recovery (ms)", "End private (B)", "Errors", "Slow"]]
+        values = [["Period", "Steady p95 (ms)", "Replacement download (ms)" if "variation" in peer else "Recovery (ms)", "End private (B)", "Errors", "Slow"]]
         for i, steady, recovery, private, errors, slow in points:
             values.append([i, ms(steady), ms(recovery), f"{private:,}", errors, slow])
         out.append(html_table("Period values. Gaps lack a verified sample. Slow includes abandonment.", values))
+    if "variation" in peer:
+        values = [["Period", "CPU change (ms)", "Gap (ms)", "Under 6 s", "Span status", "Control read", "Recovery span (ms)"]]
+        for w in peer["variation"]["windows"]:
+            values.append([w["period"], f"{w['cpu_seconds'] * 1000:.6g}", ms(w["gap_ns"]),
+                           "Yes" if w["short_gap"] else "No", w["span_status"], w["control"], ms(w["recovery_ns"])])
+        out.append(html_table("CPU window and recovery including quiet time", values))
     return "".join(out) + "</details>"
 
 
 def selector(name, title, values):
     choices = "".join(f"<option>{v}</option>" for v in values)
     return f'<label>{title} <select id="{name}"><option value="">All</option>{choices}</select></label>'
+
+
+def rotation_tables(data):
+    from soak_variation import GROUPS
+    out = ["<h2>Variation within the schedule</h2>",
+           '<p><a href="rotation.csv">Dispatch positions</a> · <a href="windows.csv">CPU and recovery windows</a></p>',
+           *(f"<p>{escape(line)}</p>" for line in data["variation"]),
+           '<p>Slip and offset cover all attempts. Service covers verified useful reads. Slow and late count all attempts, '
+           'including intentional abandonment. Bars use one zero-based scale for slip within each workload.</p>',
+           '<div id="phase-control" hidden>' + selector("phase", "Workload", GROUPS) + '</div>']
+    for group in GROUPS:
+        samples = [[r for r in data["peers"][key]["variation"]["rotation"] if r["group"] == group]
+                   for key in PEERS]
+        ceiling = max((r["slip_p95_ns"] or 0 for batch in samples for r in batch), default=0)
+        out.append(f'<section data-phase="{group}"><h3>{group.capitalize()}</h3>')
+        if ceiling:
+            out.append(f"<p>Dispatch slip p95 by position · 0 to {ms(ceiling)} ms</p>")
+            out.append('<div class="plots">')
+            for key, batch in zip(PEERS, samples, strict=True):
+                out.append(f'<div data-key="{key}" aria-hidden="true">{key}<svg viewBox="0 0 280 118">')
+                for j, item in enumerate(batch):
+                    value = item["slip_p95_ns"]
+                    if value is not None:
+                        h = 92 * value / ceiling
+                        x = 12 + 54*j
+                        out.append(f'<rect x="{x}" y="{94-h:.2f}" width="40" height="{h:.2f}" fill="currentColor"/>'
+                                   f'<text x="{x+20}" y="112" text-anchor="middle" fill="currentColor">{j+1}</text>')
+                out.append("</svg></div>")
+            out.append("</div>")
+        values = [["Position · measure", *PEERS]]
+        for j, batch in enumerate(zip(*samples, strict=True), 1):
+            for field, label in (("attempts", "Attempts"), ("verified", "Verified reads"), ("abandoned", "Abandoned"),
+                                 ("errors", "Errors"), ("late", "Late"), ("slow", "Slow"),
+                                 ("slip_p95_ns", "Slip p95 (ms)"), ("offset_p95_ns", "Offset p95 (ms)"),
+                                 ("service_p95_ns", "Service p95 (ms)")):
+                cells = [ms(r[field]) if field.endswith("_ns") else r[field] for r in batch]
+                values.append([f"{j} · {label}", *cells])
+        out.append(html_table(group.capitalize() + " · first through fifth server in each slot", values, peers=True))
+        out.append("</section>")
+    return out
+
+
+PHASE_FILTER = """
+const phase = document.querySelector('#phase');
+phase.onchange = () => document.querySelectorAll('[data-phase]').forEach(
+  el => el.hidden = !!phase.value && el.dataset.phase !== phase.value);
+document.querySelector('#phase-control').hidden = false;
+phase.onchange();
+"""
 
 
 def html(data):
@@ -316,6 +407,8 @@ def html(data):
            '<h2>Evidence by server</h2>']
     for k in PEERS:
         out.append(details(k, data["peers"][k], points[k], ceilings))
+    if "variation" in data:
+        out.extend(rotation_tables(data))
     out += ['<h2>Workload and budgets</h2>', f'<p>{escape(POLICY["schedule"])}</p>',
             f'<p>{escape(POLICY["expected"])}</p>',
             '<p>Each download uses 16 blocks of 64 bytes. Replay checks packet identities, metadata '
@@ -325,15 +418,27 @@ def html(data):
                         ("Coaptic", "coaptic"), ("Python adapter", "adapter"),
                         ("Common capture", "common"), ("Trial", "capture")):
         out.append(f'<p>{title} <code>{data[name]}</code></p>')
-    out.append(f'</main><script>{FILTER}</script></body></html>')
+    script = FILTER + (PHASE_FILTER if "variation" in data else "")
+    out.append(f'</main><script>{script}</script></body></html>')
     return "\n".join(out).encode()
 
 
-def export(data, dest):
+def export(data, dest, *, verify=False):
     outputs = {"record.json": (json.dumps(data, indent=2, allow_nan=False) + "\n").encode(),
                "operations.csv": csv_bytes(operations_csv(data)),
                "samples.csv": csv_bytes(samples_csv(data)),
                "summary.md": markdown(data), "index.html": html(data)}
+    if "variation" in data:
+        from soak_variation import rows
+        for name in ("rotation", "windows"):
+            outputs[name + ".csv"] = csv_bytes(rows(data, name))
+    if verify:
+        require({p.name for p in dest.iterdir()} == outputs.keys(), "different export inventory")
+        for name, expected in outputs.items():
+            path = dest / name
+            require(path.is_file() and not path.is_symlink() and path.read_bytes() == expected,
+                    "different export " + name)
+        return
     dest.mkdir()
     for name, content in outputs.items():
         with (dest / name).open("xb") as stream:
@@ -347,9 +452,14 @@ if __name__ == "__main__":
     parser.add_argument("--common", type=Path, required=True)
     parser.add_argument("--sha256", required=True)
     parser.add_argument("--runner", required=True, help="pinned acquisition suite commit")
+    parser.add_argument("--variation", action="store_true", help="add rotation and duration diagnostics")
+    parser.add_argument("--verify", action="store_true", help="compare every existing output without writing")
     args = parser.parse_args()
     data = record(args.directory, args.common, args.sha256, args.runner)
-    export(data, args.output)
+    if args.variation:
+        from soak_variation import include
+        include(data)
+    export(data, args.output, verify=args.verify)
     print(heading(data))
     if any(not p["verdict"] or p["verdict"]["status"] != "PASS" for p in data["peers"].values()):
         raise SystemExit(1)
