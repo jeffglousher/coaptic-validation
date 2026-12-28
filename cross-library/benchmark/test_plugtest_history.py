@@ -66,6 +66,98 @@ def with_profiles(attempt=2, *, omit=(), fail=(), missing=None, version=20, copy
     return raw, census.digest(raw), *pins
 
 
+def add_tokens(archive, *, omit=(), failure=None, copied=None, bind=None, no_packets=None):
+    from test_token_server_replay import sample as token_sample, replay
+
+    raw, _, suite, library, acquisition, version = archive
+    report = token_sample()[replay.CONTROLS]
+    report["schema"] = f"plugtest-census/{version}"
+    run, attempt = acquisition.split(".")
+    report["acquisition"] = dict(suite=suite, library=library, run=run, attempt=bind or attempt)
+    for i, trial in enumerate(report["rows"]):
+        for packet in trial["frames"]:
+            packet[2] = int(copied or attempt)
+        if i == failure:
+            trial["status"] = "FAIL"
+        if i == no_packets:
+            trial["frames"] = None
+    report["rows"] = [r for i, r in enumerate(report["rows"]) if i not in omit]
+    buf = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(raw)) as src, zipfile.ZipFile(buf, "w") as out:
+        for name in src.namelist():
+            out.writestr(name, src.read(name))
+        out.writestr(replay.CONTROLS, json.dumps(report))
+    result = buf.getvalue()
+    return result, census.digest(result), suite, library, acquisition, version
+
+
+class TokenHistory(unittest.TestCase):
+    def test_missing_controls_distinct_from_earlier_roster(self):
+        data = history.compare([sample(1, 12), sample(2, 14, suite="3"*40), sample(3, 16, suite="4"*40)])
+        self.assertNotIn("token_receipt", data["runs"][0])
+        self.assertEqual(history.exit_status(data), 1)
+        checks = [c["token"] for _, _, c in history.token.entries(data)]
+        self.assertEqual(len(checks), 8)
+        self.assertEqual([t["label"] for t in checks].count("No export or missing"), 4)
+        self.assertEqual([t["label"] for t in checks].count("Missing evidence"), 4)
+        self.assertTrue(all(t["status"] == "MISSING" and "token_bytes" not in t for t in checks))
+        self.assertNotIn("token-controls.csv", history.page(history.compare([sample(1), sample(2)])))
+
+    def test_no_replacement_for_missed_schedule(self):
+        data = history.compare([add_tokens(sample(1, 16)), add_tokens(sample(2, 16, missing="CORE"))])
+        self.assertEqual(len(data["rows"]), 177)
+        self.assertEqual(data["runs"][1]["counts"]["MISSING"], 72)
+        for run, row, cell in history.token.entries(data):
+            self.assertEqual(cell["status"], "PASS" if run["column"] == "A" else "MISSING")
+            self.assertEqual((row["client"], cell["token"]["client"]), ("coaptic", "coap-rs"))
+            self.assertEqual(cell["token"]["label"], "Verified exchange")
+        self.assertEqual(history.exit_status(data), 1)
+
+    def test_original_and_copy_both_ambiguous(self):
+        data = history.compare([add_tokens(sample(1, 14)), add_tokens(sample(2, 14), copied=1, failure=1)])
+        self.assertEqual(history.exit_status(data), 1)
+        self.assertEqual(data["changed"], 0)
+        for run, _, cell in history.token.entries(data):
+            trial = cell["token"]
+            self.assertEqual(cell["status"], "PASS")
+            self.assertIn("repeated", history.token.labels(cell))
+            self.assertEqual(trial["repeats"], [("B" if run["column"] == "A" else "A") + " / " + trial["server"]])
+            self.assertEqual(trial["label"], "Control failed" if trial["status"] == "FAIL" else "Repeated bytes")
+
+    def test_incomplete_control_visible_across_exports(self):
+        data = history.compare([add_tokens(sample(1, 16)), add_tokens(sample(2, 16), omit=[0], failure=2, no_packets=2)])
+        self.assertEqual(history.exit_status(data), 1)
+        self.assertEqual(data["changed"], 0)
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / "report"
+            history.write(data, target)
+            stored = json.loads((target / "record.json").read_bytes())
+            self.assertEqual(stored, data)
+            export = (target / "token-controls.csv").read_bytes()
+            self.assertEqual(export, history.token.export(stored).encode())
+        items = list(csv.DictReader(io.StringIO(export.decode())))
+        self.assertEqual(len(items), 8)
+        positions = list(csv.DictReader(io.StringIO(history.export_csv(data))))
+        eligible = [r for r in positions if r["token_controls_file"]]
+        self.assertEqual([r["token_control"] for r in eligible], [r["assessment"] for r in items])
+        self.assertTrue(all(not r["control_grade"] and r["token_controls_file"] == "token-controls.csv"
+                            for r in eligible))
+        self.assertEqual(len(eligible), 8)
+        self.assertEqual(sum(t["observed_bytes"] == "0" for t in items), 3)
+        self.assertEqual(sum(t["observed_bytes"] == "" for t in items), 2)
+        for text in (history.markdown(stored), history.page(stored)):
+            for term in ("Missing evidence", "Control failed", "token-controls.csv", "Observed unknown",
+                         "Observed 0", "coap-rs client", "Self-pair", items[0]["request_sha256"]):
+                self.assertIn(term, text)
+        self.assertIn("row.dataset.token", history.page(data))
+
+    def test_wrong_acquisition_and_generation(self):
+        for bad in (add_tokens(sample(2, 16), bind="3"), add_tokens(sample(2, 12, suite="3"*40)),
+                    add_tokens(sample(2, 16), no_packets=1)):
+            with self.assertRaises(ValueError):
+                history.compare([add_tokens(sample(1, 16)), bad])
+
+
 class Prerequisites(unittest.TestCase):
     def test_missing_receipts_keep_directional_prerequisites_without_skip_credit(self):
         data = history.compare([sample(1, 18), with_profiles(missing="DTLS")])
@@ -136,7 +228,8 @@ class StockHistory(unittest.TestCase):
         data = history.compare([first, with_profiles(fail=[control])])
         self.assertEqual(data["changed"], 0)
         self.assertEqual(history.exit_status(data), 1)
-        self.assertEqual(history.exit_status(history.compare([first, with_profiles()])), 0)
+        self.assertEqual(history.exit_status(history.compare([first, with_profiles()])), 1)
+        self.assertEqual(history.exit_status(history.compare([add_tokens(first), add_tokens(with_profiles())])), 0)
         for row in data["rows"]:
             cell = row["results"][1]
             if row["id"] == control[0] and row["server"] == "coap-rs":

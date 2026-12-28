@@ -279,6 +279,29 @@ callback sizes and byte and format matches. Block2 GET counts compare
 each request token with the registration token. They do not count unique
 tokens. Recheck the captures before drawing conclusions about the wire.
 
+From receipt version 14, the **Separate token control** filter checks
+supplemental coap-rs client requests to each server implementation.
+These appear once each beside the scheduled Coaptic client rows.
+A correct control exchange leaves a wrong-length scheduled request open.
+The control, census and column selections must match in one run.
+
+The version 14 format spans the introduction of this export. An absent
+file in that version is labeled **No export or missing**. Later rosters
+and incomplete files show **Missing evidence** for absent controls.
+Earlier rosters have no such comparison. A repeated pair of GET and ACK
+bytes across jobs may be a message ID collision or copied evidence.
+Every matching entry is flagged, including an earlier observation. The
+reader preserves failures and withholds a successful comparison exit for
+missing, uncertain, repeated or unsuccessful controls.
+
+In `positions.csv`, `control_grade` and `control_sha256` refer only to
+the explicit Observe profile. The `token_control` column gives the separate
+assessment and `token_controls_file` points to `token-controls.csv` for
+each eligible comparison. That file distinguishes planned lengths from
+observed bytes, including zero, and links the scheduled and separate
+roles, verdicts, archive pins and packet hashes. Protocol bytes cannot
+identify which process sent them or establish application delivery.
+
 Use **Unavailable fixture** to find the positions that the selected roster
 cannot exercise. The filter must match the same column as the profile and
 census verdict. Counts describe eligibility, including positions missing
