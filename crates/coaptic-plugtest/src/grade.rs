@@ -223,6 +223,35 @@ impl Catalog {
         self.grade("TD_COAP_OBS_11", &Capture::from_packets(owner))
     }
 
+    /// Check the publisher, suspended route and the independent recovery
+    /// endpoint before applying the common client-off retry rules.
+    pub fn grade_stock_off(&self, capture: &Capture) -> Result<(), String> {
+        let all = capture.snapshot();
+        let owner = published_series(
+            &all,
+            "OBS_05",
+            &[0, 4, 8, 12, 15, 18, 21, 24, 27, 29, 31, 35, 39],
+            17,
+        )?;
+        // A late PUT can make a new, immediate notification look like a
+        // timed retry. Require a completed early change for every retry.
+        for (i, at) in [15, 18, 21, 24].into_iter().enumerate() {
+            if all[at + 1].dst != all[0].src
+                || all[at + 1].t_ns.saturating_sub(owner[i + 6].t_ns) > 1_000_000_000
+            {
+                return Err("OBS_05 late or unconfirmed change before retry".into());
+            }
+        }
+        if all[27].t_ns.saturating_sub(owner[6].t_ns) < 96_000_000_000
+            || [28, 30, 32]
+                .iter()
+                .any(|&i| all[i + 1].t_ns.saturating_sub(all[i].t_ns) < 1_000_000_000)
+        {
+            return Err("OBS_05 truncated timeout or quiet probes".into());
+        }
+        self.grade("TD_COAP_OBS_05", &Capture::from_packets(owner))
+    }
+
     /// Verify resource mutation, subsequent publisher probes, quiet time
     /// and the complete observer timeline at the stock server.
     pub fn grade_stock_terminal(&self, id: &str, capture: &Capture) -> Result<(), String> {
@@ -738,9 +767,10 @@ fn grade_conditional(td: &str, packets: &[Packet]) -> Result<(), String> {
 }
 
 /// Five real CON attempts, updated source representations, final timeout and recovery.
-fn grade_observe_client_off(packets: &[Packet]) -> Result<(), String> {
-    let mut ordered = packets.to_vec();
-    ordered.sort_by_key(|packet| packet.t_ns);
+fn grade_observe_client_off(ordered: &[Packet]) -> Result<(), String> {
+    if ordered.windows(2).any(|w| w[0].t_ns > w[1].t_ns) || ordered.iter().any(|p| p.decrypted) {
+        return Err("OBS05 requires an ordered unprotected server trace".into());
+    }
     if ordered.len() != 17 {
         return Err("OBS05 requires seventeen server-tap packets".into());
     }
@@ -1798,16 +1828,28 @@ fn published_series(
         return Err(format!("{td} requires a separate publisher"));
     }
     let mut mids = HashSet::new();
+    // Only the client-off scenario has a second, independent observer.
+    let fresh = if td == "OBS_05" {
+        let recovery = all[33].src;
+        if [publisher, server, client].contains(&recovery) {
+            return Err("OBS_05 recovery endpoint reused".into());
+        }
+        recovery
+    } else {
+        client
+    };
     for (i, at) in puts.iter().copied().enumerate() {
         let req = &all[at];
         let notify = match td {
             "OBS_04" => matches!(at, 4 | 8 | 16 | 20),
+            "OBS_05" => matches!(at, 4 | 8 | 12 | 15 | 18 | 21 | 24 | 35 | 39),
             "OBS_06" => matches!(at, 4 | 8 | 12 | 24 | 28),
             "OBS_07" | "OBS_08" => matches!(at, 4 | 8 | 12 | 26 | 30),
             "OBS_11" => i != 0,
             _ => matches!(at, 4 | 8 | 22 | 26),
         };
-        let answer = if notify && all[at + 1].dst == client {
+        let observer = if at >= 35 { fresh } else { client };
+        let answer = if notify && all[at + 1].dst == observer {
             at + 2
         } else {
             at + 1
@@ -1860,7 +1902,10 @@ fn published_series(
     }
     let owner: Vec<_> = all
         .iter()
-        .filter(|p| (p.src == client && p.dst == server) || (p.src == server && p.dst == client))
+        .filter(|p| {
+            ([client, fresh].contains(&p.src) && p.dst == server)
+                || (p.src == server && [client, fresh].contains(&p.dst))
+        })
         .cloned()
         .collect();
     if owner.len() != count {
@@ -3271,19 +3316,96 @@ mod observe_off_tests {
         for client in ["coap-rs", "coaptic"] {
             check(client);
         }
-        assert!(
-            crate::runner::run_td(
-                "TD_COAP_OBS_05",
-                crate::runner::Pair {
-                    client: "coaptic",
-                    server: "coap-rs"
-                }
-            )
-            .error
-            .as_deref()
-            .unwrap()
-            .starts_with("SKIP:")
-        );
+    }
+
+    // Surround the real positive observer trace with publisher transactions.
+    // This only tests the grader. Never export these constructed datagrams.
+    fn check_publisher(owner: &[Packet]) {
+        let server = owner[0].dst;
+        let publisher = "127.0.0.1:1".parse().unwrap();
+        let mut trace = Vec::new();
+        for (step, begin, end) in [
+            (1, 0, 2),
+            (2, 2, 4),
+            (3, 4, 6),
+            (4, 6, 7),
+            (5, 7, 8),
+            (6, 8, 9),
+            (7, 9, 10),
+            (8, 10, 11),
+            (9, 11, 11),
+            (10, 11, 11),
+            (11, 11, 13),
+            (12, 13, 15),
+            (13, 15, 17),
+        ] {
+            let mut bytes = vec![0x41, 3, 0, step, step, 0xb3, b'o', b'b', b's', 0x10, 0xff];
+            bytes.extend_from_slice(if step % 2 == 0 { b"obs-1" } else { b"obs-0" });
+            trace.push(Packet {
+                src: publisher,
+                dst: server,
+                bytes,
+                t_ns: 0,
+                decrypted: false,
+            });
+            trace.push(Packet {
+                src: server,
+                dst: publisher,
+                bytes: vec![0x61, 68, 0, step, step],
+                t_ns: 0,
+                decrypted: false,
+            });
+            trace.extend_from_slice(&owner[begin..end]);
+        }
+        let mut time = 0;
+        for (i, p) in trace.iter_mut().enumerate() {
+            time += match i {
+                17 | 20 | 23 | 26 => (2_500_000_000u128 << ((i - 17) / 3)) - 2_000_000,
+                27 => 58_500_000_000,
+                29 | 31 | 33 => 1_000_000_000,
+                _ => 1_000_000,
+            };
+            p.t_ns = time;
+        }
+        let catalog = Catalog::load().unwrap();
+        let check = |trial| catalog.grade_stock_off(&Capture::from_packets(trial));
+        check(trace.clone()).unwrap();
+        for i in 0..trace.len() {
+            let mut short = trace.clone();
+            short.remove(i);
+            assert!(check(short).is_err(), "missing {i}");
+            let mut changed = trace.clone();
+            changed[i].src = changed[i].dst;
+            assert!(check(changed).is_err(), "route {i}");
+        }
+        for i in [15, 18, 21, 24] {
+            let mut late = trace.clone();
+            late[i].t_ns = late[i + 2].t_ns - 2_000_000;
+            late[i + 1].t_ns = late[i + 2].t_ns - 1_000_000;
+            assert!(check(late).is_err(), "late change {i}");
+        }
+        for i in [27, 29, 31, 33] {
+            let mut early = trace.clone();
+            early[i].t_ns -= 1;
+            assert!(check(early).is_err(), "early {i}");
+        }
+        for i in [0, 4, 8, 12, 15, 18, 21, 24, 27, 29, 31, 35, 39] {
+            let mut changed = trace.clone();
+            *changed[i].bytes.last_mut().unwrap() ^= 1;
+            assert!(check(changed).is_err(), "publisher body {i}");
+        }
+        for i in [4, 8, 12, 35, 39] {
+            let mut alternate = trace.clone();
+            let time = alternate[i + 1].t_ns;
+            alternate.swap(i + 1, i + 2);
+            alternate[i + 1].t_ns = time;
+            alternate[i + 2].t_ns = time + 1_000_000;
+            if i == 12 {
+                // Preserve the first send and every interval measured from it.
+                alternate[i + 1].t_ns = time + 1_000_000;
+            }
+            check(alternate).unwrap();
+        }
     }
 
     fn check(client: &'static str) {
@@ -3299,6 +3421,7 @@ mod observe_off_tests {
         let packets = result.capture.snapshot();
         assert_eq!(packets.len(), 17);
         grade_observe_client_off(&packets).unwrap();
+        check_publisher(&packets);
         for (target, fault) in [
             (0, "path"),
             (1, "body"),
@@ -3408,7 +3531,8 @@ mod observe_off_tests {
             result
                 .capture
                 .write_pcap(
-                    std::fs::File::create(directory.join(format!("obs-05-{client}.pcap"))).unwrap(),
+                    std::fs::File::create_new(directory.join(format!("obs-05-{client}.pcap")))
+                        .unwrap(),
                 )
                 .unwrap();
         }

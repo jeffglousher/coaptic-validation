@@ -18,11 +18,11 @@ integration groups write `census/{CORE,BLOCK,LINK,OBS,DTLS}.json` there. DTLS
 requires its feature. The expanded LINK capture mode uses a separate schedule.
 The focused CORE_01 repeat does not add another position.
 
-On GitHub Actions, each `plugtest-census/16` receipt includes the prepared
+On GitHub Actions, each `plugtest-census/18` receipt includes the prepared
 suite and library commits, workflow run ID and attempt. Captures require
 `COAPTIC_PREPARED_CAPTURE_SUITE` and `COAPTIC_PREPARED_CAPTURE_CORE` from
 the workflow inputs. Missing or malformed IDs stop the write.
-Local runs outside Actions emit `plugtest-census/15` without this identity.
+Local runs outside Actions emit `plugtest-census/17` without this identity.
 See the [archive reader](../../cross-library/benchmark/README.md#reconcile-the-hosted-plugtest-schedule)
 for the two verification modes.
 
@@ -94,16 +94,16 @@ This crate is the **App SUT**. The in-crate `cargo test --test plugtest` harness
 
 The default DTLS-enabled group schedule has 177 positions. The
 [archive reader](../../cross-library/benchmark/plugtest_census.py) permits
-a skip in exactly 19. Each position still needs a receipt. The table shows
+a skip in exactly 18. Each position still needs a receipt. The table shows
 which positions require execution. Read the actual grade from the receipt.
 
 | Group | Coaptic → Coaptic | Coaptic → coap-rs | coap-rs → Coaptic |
 | --- | --- | --- | --- |
 | CORE, BLOCK and LINK | All 39 | All 39 | All 39 |
-| OBS | All 13 | OBS_01, OBS_04 and OBS_06 through OBS_12 | All 13 |
+| OBS | All 13 | OBS_01 and OBS_04 through OBS_12 | All 13 |
 | DTLS | DTLS_01 and DTLS_03 | DTLS_01 and DTLS_03 | DTLS_01 and DTLS_03 |
 
-Four Observe cases still need stock server controls (OBS_02, OBS_05,
+Three Observe cases still need stock server controls (OBS_02,
 OBS_13 and OBS_14). With coap-rs
 as client, OBS_06 checks the response after a restart and OBS_11 checks
 application delivery after ACK loss. A failed check in any of these
@@ -573,7 +573,7 @@ Each run uses one unprotected loopback observer. Tracked in
 
 ### Observe termination after the client stops processing
 
-Literal TD_COAP_OBS_05 first delivers two acknowledged CON notifications, then
+With a Coaptic server, TD_COAP_OBS_05 first delivers two acknowledged CON notifications, then
 leaves the socket bound without processing any further datagrams. The Coaptic
 fixture stops polling its App. The coap-rs fixture stops its runtime without
 sending a cancel and keeps a dormant socket handle. The server sends five real
@@ -584,7 +584,8 @@ an updated Observe sequence and MID while keeping the finite retry/backoff budge
 
 After the final timeout, an acknowledged fixture query checks that the exact
 endpoint/token owner is absent. Further signals select no observer, and attempted
-notifications remain quiet for two 100-millisecond intervals. A fresh client then
+notifications remain quiet for three one-second intervals. Each command
+must complete and report zero sends. A fresh client then
 registers and receives two complete notifications. The server tap retains exactly
 seventeen packets; its grader checks full bodies, ownership, updated sequences,
 distinct MIDs, exponential timer bounds and the final-timeout interval before
@@ -598,10 +599,28 @@ no traffic on refusal, wrong-owner inspection and valid signal recovery.
 The run has a 120-second OFF-phase deadline and uses actual elapsed time, without
 clock acceleration. The capture alone does not encode the internal owner query;
 the runner separately requires its acknowledged result before recovery.
-Unsupported directions remain SKIP. Set `COAPTIC_OBSERVE_CAPTURE_DIR` to retain
-`obs-05-coaptic.pcap` and `obs-05-coap-rs.pcap`. This is one unprotected loopback observer with two static
-representations; it does not qualify protected supersession, arbitrary source
-cardinality or sustained traffic. Tracked in
+Set `COAPTIC_OBSERVE_CAPTURE_DIR` to retain the two focused controls in
+`obs-05-coaptic.pcap` and `obs-05-coap-rs.pcap`. Scheduled captures use
+`-scheduled` before the extension on this server.
+
+With stock coap 0.28.1 as server, a separate PUT client supplies the seed
+and subsequent changes. The Coaptic client stops polling after two ACKs.
+The publisher changes the resource after each of the first four unanswered
+sends. The source change must complete within a second of the previous send
+on both servers. This leaves a margin before the earliest eligible retry
+and keeps a late PUT from imitating the retained backoff.
+Three more changes probe for continued sends starting 96 seconds after
+the first unanswered notification. This exceeds the default 93-second
+MAX_TRANSMIT_WAIT in [RFC 7252 section 4.8.2](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.8.2).
+A fresh client must register and receive two updates. The server trace
+`obs-05-coap-rs-server.pcap` must have 13 publisher transactions and
+the same 17 observer datagrams as the local case. Registration failures
+and continued sends remain failures even when recovery works. The SDK
+exposes no direct owner query here. This case checks external behavior.
+
+These runs use unprotected loopback and two static representations. Protected
+supersession, arbitrary source cardinality and sustained traffic are separate.
+Tracked in
 [#443](https://github.com/jeffglousher/coaptic/issues/443).
 
 ### DTLS handshake loss

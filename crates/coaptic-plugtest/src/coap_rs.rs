@@ -275,6 +275,7 @@ impl CoapRsPeer {
         let update = scenario == "TD_COAP_OBS_09";
         let reset = scenario == "TD_COAP_OBS_06";
         let loss = scenario == "TD_COAP_OBS_11";
+        let offline = scenario == "TD_COAP_OBS_05";
         let refresh = scenario == "TD_COAP_OBS_04";
         let terminal = matches!(scenario, "TD_COAP_OBS_07" | "TD_COAP_OBS_08");
         let deleted = scenario == "TD_COAP_OBS_07";
@@ -291,7 +292,7 @@ impl CoapRsPeer {
                     server.socket.local_addr()?
                 } else {
                     let (dest, listener): (_, Box<dyn Listener>) =
-                        if cancel || reset || loss || terminal {
+                        if cancel || reset || loss || terminal || offline {
                             // This UDP listener only synthesizes an ACK for /separate.
                             // On /obs both taps record bytes before any controlled loss.
                             let mut tap =
@@ -371,6 +372,9 @@ impl CoapRsPeer {
                 if trace.snapshot().len() == 2
                     && crate::grade::stock_registration_fault(&trace).is_ok()
                 {
+                    if offline {
+                        return Err("OBS_05 rejected registration before client suspension".into());
+                    }
                     if terminal {
                         return Err(
                             format!("{scenario} registration rejected before mutation").into()
@@ -403,55 +407,98 @@ impl CoapRsPeer {
         if first.code != Code::CONTENT
             || first.payload != site::OBS_BODY
             || first.observe.is_none()
-            || ((loss || refresh || terminal)
+            || ((loss || refresh || terminal || offline)
                 && !matches_delivery(&client.take_capture().snapshot(), 1, &first))
             || (!stock_fault
                 && (first.ty != Type::Acknowledgement || first.content_format != Some(0)))
         {
             return Err(format!("{scenario} stock server initial representation").into());
         }
-        let changes =
-            |client: &mut dyn Peer, start: u8, read_back: bool| -> Result<(), PeerError> {
-                let endpoint = client.local_addr().ok_or("missing observer endpoint")?;
-                for (step, body) in [(start, site::OBS_BODY_2), (start + 1, site::OBS_BODY)] {
-                    std::thread::sleep(Duration::from_millis(20));
-                    let index = terminal.then(|| client.take_capture().snapshot().len());
-                    publish(step, body)?;
-                    let next = client.take_notification(Duration::from_secs(3))?;
-                    if next.ty != Type::Confirmable
-                        || next.code != Code::CONTENT
-                        || next.payload != body
-                        || next.observe.is_none()
-                        || next.content_format != first.content_format
-                        || index.is_some_and(|i| {
-                            !matches_delivery(&client.take_capture().snapshot(), i, &next)
-                        })
-                        || ((loss || refresh)
-                            && !matches_delivery(
-                                &client.take_capture().snapshot(),
-                                2 * usize::from(step - 1),
-                                &next,
-                            ))
+        let changes = |client: &mut dyn Peer,
+                       start: u8,
+                       read_back: bool|
+         -> Result<(), PeerError> {
+            let endpoint = client.local_addr().ok_or("missing observer endpoint")?;
+            for (step, body) in [(start, site::OBS_BODY_2), (start + 1, site::OBS_BODY)] {
+                std::thread::sleep(Duration::from_millis(20));
+                let index = (terminal || offline).then(|| client.take_capture().snapshot().len());
+                publish(step, body)?;
+                let next = client.take_notification(Duration::from_secs(3))?;
+                if next.ty != Type::Confirmable
+                    || next.code != Code::CONTENT
+                    || next.payload != body
+                    || next.observe.is_none()
+                    || next.content_format != first.content_format
+                    || index.is_some_and(|i| {
+                        !matches_delivery(&client.take_capture().snapshot(), i, &next)
+                    })
+                    || ((loss || refresh)
+                        && !matches_delivery(
+                            &client.take_capture().snapshot(),
+                            2 * usize::from(step - 1),
+                            &next,
+                        ))
+                {
+                    return Err(format!("{scenario} stock server notification").into());
+                }
+                if read_back {
+                    let reply = client.request_on_observe(dest, &ClientRequest::get(&["obs"]))?;
+                    if reply.ty != Type::Acknowledgement
+                        || reply.code != Code::CONTENT
+                        || reply.content_format != Some(0)
+                        || reply.observe.is_some()
+                        || reply.payload != body
+                        || client.local_addr() != Some(endpoint)
                     {
-                        return Err(format!("{scenario} stock server notification").into());
-                    }
-                    if read_back {
-                        let reply =
-                            client.request_on_observe(dest, &ClientRequest::get(&["obs"]))?;
-                        if reply.ty != Type::Acknowledgement
-                            || reply.code != Code::CONTENT
-                            || reply.content_format != Some(0)
-                            || reply.observe.is_some()
-                            || reply.payload != body
-                            || client.local_addr() != Some(endpoint)
-                        {
-                            return Err("OBS_09 stock updated resource read-back".into());
-                        }
+                        return Err("OBS_09 stock updated resource read-back".into());
                     }
                 }
-                client.observe_quiet_for(Duration::from_millis(20))
-            };
+            }
+            client.observe_quiet_for(Duration::from_millis(20))
+        };
         changes(client, 2, false)?;
+        if offline {
+            let owner = client.local_addr().ok_or("OBS_05 missing observer")?;
+            let late = stock_client_off(client, dest, &self.capture, publish)?;
+            let mut fresh = crate::coaptic::CoapticPeer::new();
+            let recovery = (|| -> Result<(), PeerError> {
+                let reply = fresh.begin_observe(dest, &registration)?;
+                let other = fresh
+                    .local_addr()
+                    .ok_or("OBS_05 missing recovery endpoint")?;
+                if other == owner
+                    || reply.code != Code::CONTENT
+                    || reply.ty != first.ty
+                    || reply.payload != site::OBS_BODY
+                    || reply.content_format != first.content_format
+                    || reply.observe.is_none()
+                    || !matches_delivery(&fresh.take_capture().snapshot(), 1, &reply)
+                {
+                    return Err("OBS_05 fresh registration".into());
+                }
+                changes(&mut fresh, 12, false)?;
+                let server: Vec<_> = self
+                    .capture
+                    .snapshot()
+                    .into_iter()
+                    .filter(|p| p.src == other || p.dst == other)
+                    .collect();
+                crate::grade::observe_taps(&fresh.take_capture().snapshot(), &server, 6)?;
+                Ok(())
+            })();
+            if late != 0 {
+                let suffix = recovery
+                    .err()
+                    .map(|e| format!(". Recovery: {e}"))
+                    .unwrap_or_default();
+                return Err(format!(
+                    "OBS_05 {late} sends to suspended client during probes{suffix}"
+                )
+                .into());
+            }
+            recovery?;
+            return Ok(());
+        }
         if terminal {
             let endpoint = client.local_addr().ok_or("missing observer")?;
             let faults = check_stock_terminal(client, dest, deleted, publish);
@@ -1087,6 +1134,74 @@ impl RestartableObserver {
         self.runtime = Some(rt);
         Ok(())
     }
+}
+
+// Stop polling the original client while leaving its UDP socket bound.
+// A new PUT changes the representation. It must not stand in for a retry.
+fn stock_client_off(
+    client: &mut dyn Peer,
+    dest: SocketAddr,
+    capture: &Capture,
+    publish: impl Fn(u8, &[u8]) -> Result<(), PeerError>,
+) -> Result<usize, PeerError> {
+    let owner = client.local_addr().ok_or("OBS_05 missing observer")?;
+    let first = capture.snapshot();
+    if first.len() != 12 {
+        return Err("OBS_05 incomplete initial traffic".into());
+    }
+    let initial: Vec<_> = first
+        .into_iter()
+        .filter(|p| p.src == owner || p.dst == owner)
+        .collect();
+    crate::grade::observe_taps(&client.take_capture().snapshot(), &initial, 6)?;
+    client.suspend_observe_client()?;
+    let sent = || {
+        capture
+            .snapshot()
+            .iter()
+            .filter(|p| p.src == dest && p.dst == owner)
+            .count()
+    };
+    let before = sent();
+    publish(4, site::OBS_BODY_2)?;
+    let deadline = std::time::Instant::now() + Duration::from_secs(3);
+    while sent() == before {
+        if std::time::Instant::now() >= deadline {
+            return Err("OBS_05 no initial CON after suspension".into());
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    // Measure from the first observed send, never the PUT request.
+    // Advance the representation once per attempt, as on the local server.
+    let until = std::time::Instant::now() + Duration::from_secs(96);
+    for step in 5u8..=8 {
+        let before = sent();
+        publish(
+            step,
+            if step % 2 == 0 {
+                site::OBS_BODY_2
+            } else {
+                site::OBS_BODY
+            },
+        )?;
+        while sent() == before && std::time::Instant::now() < until {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        if sent() == before {
+            break;
+        }
+    }
+    std::thread::sleep(until.saturating_duration_since(std::time::Instant::now()));
+    let before = sent();
+    for (step, body) in [
+        (9, site::OBS_BODY),
+        (10, site::OBS_BODY_2),
+        (11, site::OBS_BODY),
+    ] {
+        publish(step, body)?;
+        std::thread::sleep(Duration::from_secs(1));
+    }
+    Ok(sent() - before)
 }
 
 // Publication changes only the resource. The SDK owns all notifications,
