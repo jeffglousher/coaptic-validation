@@ -18,11 +18,11 @@ integration groups write `census/{CORE,BLOCK,LINK,OBS,DTLS}.json` there. DTLS
 requires its feature. The expanded LINK capture mode uses a separate schedule.
 The focused CORE_01 repeat does not add another position.
 
-On GitHub Actions, each `plugtest-census/8` receipt includes the prepared
+On GitHub Actions, each `plugtest-census/10` receipt includes the prepared
 suite and library commits, workflow run ID and attempt. Captures require
 `COAPTIC_PREPARED_CAPTURE_SUITE` and `COAPTIC_PREPARED_CAPTURE_CORE` from
 the workflow inputs. Missing or malformed IDs stop the write.
-Local runs outside Actions emit `plugtest-census/7` without this identity.
+Local runs outside Actions emit `plugtest-census/9` without this identity.
 See the [archive reader](../../cross-library/benchmark/README.md#reconcile-the-hosted-plugtest-schedule)
 for the two verification modes.
 
@@ -71,19 +71,19 @@ This crate is the **App SUT**. The in-crate `cargo test --test plugtest` harness
 
 The default DTLS-enabled group schedule has 177 positions. The
 [archive reader](../../cross-library/benchmark/plugtest_census.py) permits
-a skip in exactly 24. Each position still needs a receipt. The table shows
+a skip in exactly 23. Each position still needs a receipt. The table shows
 which positions require execution. Read the actual grade from the receipt.
 
 | Group | Coaptic → Coaptic | Coaptic → coap-rs | coap-rs → Coaptic |
 | --- | --- | --- | --- |
 | CORE, BLOCK and LINK | All 39 | All 39 | All 39 |
-| OBS | All 13 | OBS_01, OBS_09, OBS_10 and OBS_12 | All 13 |
+| OBS | All 13 | OBS_01, OBS_06, OBS_09, OBS_10 and OBS_12 | All 13 |
 | DTLS | DTLS_01 and DTLS_03 | DTLS_01 and DTLS_03 | DTLS_01 and DTLS_03 |
 
-Nine Observe cases need controls the coap-rs server fixture lacks.
-The other four check registration and subsequent notifications. With coap-rs
+Eight Observe cases need controls the coap-rs server fixture lacks.
+The other five check registration and subsequent notifications. With coap-rs
 as client, OBS_06 checks the response after a restart and OBS_11 checks
-application delivery after ACK loss. A failed check in any of these six
+application delivery after ACK loss. A failed check in any of these seven
 mixed directions must stay visible. The focused tests below have their own
 peer selections.
 
@@ -240,14 +240,22 @@ traffic or application delivery. Fresh registration on that same endpoint then
 receives two complete CON notifications and acknowledges them.
 
 Strict grading requires the fourteen-datagram registration/reset/recovery trace;
-twelve altered traces are refused. A separate live socket test sends wrong-peer
+altered traces are refused. A separate live socket test sends wrong-peer
 and wrong-MID resets and verifies the legitimate observation still delivers.
 `COAPTIC_OBSERVE_CAPTURE_DIR` retains `obs-06-coaptic.pcap`. Quiet duration and
 application non-delivery are runner assertions; the packet grader validates the
 wire sequence. This is protocol-state restart on loopback, not physical reboot,
 protected peer authentication, or sustained availability. The default group for
-OBS_06 also runs the coap-rs client. Only the coap-rs server direction remains
-SKIP. See [#416](https://github.com/jeffglousher/coaptic/issues/416).
+OBS_06 also runs the coap-rs client and the reverse direction.
+
+With the stock coap-rs server, an independent publisher sends nine PUTs.
+The server trace must include a matching reset, three subsequent PUTs with
+one second of silence after each Changed response, and recovery on the
+same socket with a new token. Use `Catalog::grade_stock_restart` to check
+all 32 datagrams, including the publisher. A reset alone cannot earn a
+pass if either registration or the notification metadata fails. The focused
+`stock_server_restart_requires_reset_quiet_puts_and_recovery` control
+checks the known failure signature separately from the scheduled grade. See [#416](https://github.com/jeffglousher/coaptic/issues/416).
 
 ### Same-owner Observe GET and cancellation
 

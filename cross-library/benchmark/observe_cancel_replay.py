@@ -152,9 +152,10 @@ def replay(raw, client, server):
     return facts, tuple(event[3] for event in t)
 
 
-def audit(raw, pin, suite, library, acquisition):
+def audit(raw, pin, suite, library, acquisition, *, receipt_version=8):
+    require(receipt_version in (8, 10), "unsupported OBS_12 receipt version")
     require(acquisition is not None, "hosted receipt required")
-    report = census.audit(raw, pin, suite, library, acquisition=acquisition)
+    report = census.audit(raw, pin, suite, library, acquisition=acquisition, pre_reset=receipt_version == 8)
     require("OBS" in report["bound_groups"], "missing hosted OBS receipt")
     scheduled = [r for r in report["rows"] if r["id"] == "TD_COAP_OBS_12"]
     grades = {(r["client"], r["server"]): r["status"] for r in scheduled}
@@ -202,10 +203,13 @@ def main():
     cli.add_argument("archive", type=Path)
     for name in ("sha256", "suite", "library", "acquisition"):
         cli.add_argument("--" + name, required=True)
+    cli.add_argument("--receipt-version", type=int, choices=(8, 10), default=8,
+                     help="hosted roster at the pinned suite revision (default 8)")
     args = cli.parse_args()
     try:
         with args.archive.open("rb") as stream:
-            result = audit(stream.read(LIMIT + 1), args.sha256, args.suite, args.library, args.acquisition)
+            result = audit(stream.read(LIMIT + 1), args.sha256, args.suite, args.library, args.acquisition,
+                           receipt_version=args.receipt_version)
     except (EOFError, KeyError, OSError, RuntimeError, ValueError, TypeError, zipfile.BadZipFile, zlib.error):
         cli.exit(2, "Check the archive, source and acquisition pins, and independent capture histories.\n")
     print(json.dumps(result, sort_keys=True, indent=2))

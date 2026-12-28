@@ -273,11 +273,12 @@ impl CoapRsPeer {
     ) -> Result<(), PeerError> {
         let owner_get = scenario == "TD_COAP_OBS_10";
         let update = scenario == "TD_COAP_OBS_09";
+        let reset = scenario == "TD_COAP_OBS_06";
         let cancel = scenario == "TD_COAP_OBS_12";
         let (dest, publisher) = self
             .rt
             .block_on(async {
-                let (dest, listener): (_, Box<dyn Listener>) = if cancel {
+                let (dest, listener): (_, Box<dyn Listener>) = if cancel || reset {
                     // This UDP listener only synthesizes an ACK for /separate.
                     // On /obs it logs both directions without modifying them.
                     let tap =
@@ -346,6 +347,9 @@ impl CoapRsPeer {
                     if update {
                         return Err("OBS_09 registration rejected before resource update".into());
                     }
+                    if reset {
+                        return Err("OBS_06 registration rejected before restart".into());
+                    }
                     if cancel {
                         return Err("OBS_12 registration rejected before cancellation".into());
                     }
@@ -406,24 +410,36 @@ impl CoapRsPeer {
                 crate::grade::stock_update_registration_fault(&client.take_capture())?;
                 return Err(crate::runner::OBSERVE_SERVER_UPDATE_REGISTRATION.into());
             }
-        } else if cancel {
-            let endpoint = client.local_addr().ok_or("OBS_12 missing observer")?;
-            let mut deregister = ClientRequest::get(&["obs"]);
-            deregister.observe = Some(1);
-            let reply = client.request_on_observe(dest, &deregister)?;
-            if reply.ty != Type::Acknowledgement
-                || reply.code != Code::CONTENT
-                || reply.payload != site::OBS_BODY
-                || reply.content_format != Some(0)
-                || reply.observe.is_some()
-                || client.local_addr() != Some(endpoint)
-            {
-                return Err("OBS_12 cancellation did not return the resource".into());
+        } else if cancel || reset {
+            let endpoint = client.local_addr().ok_or("missing observer")?;
+            if reset {
+                // Drop application state but preserve the socket. The old
+                // notification must provoke RST without application delivery.
+                client.restart_observe_client()?;
+                if client.local_addr() != Some(endpoint) {
+                    return Err("OBS_06 restart changed endpoint".into());
+                }
+                publish(4, site::OBS_BODY_2)?;
+                client.observe_quiet_for(Duration::from_secs(1))?;
+            } else {
+                let mut deregister = ClientRequest::get(&["obs"]);
+                deregister.observe = Some(1);
+                let reply = client.request_on_observe(dest, &deregister)?;
+                if reply.ty != Type::Acknowledgement
+                    || reply.code != Code::CONTENT
+                    || reply.payload != site::OBS_BODY
+                    || reply.content_format != Some(0)
+                    || reply.observe.is_some()
+                    || client.local_addr() != Some(endpoint)
+                {
+                    return Err("OBS_12 cancellation did not return the resource".into());
+                }
             }
+            let start = if reset { 5 } else { 4 };
             for (step, body) in [
-                (4, site::OBS_BODY),
-                (5, site::OBS_BODY_2),
-                (6, site::OBS_BODY),
+                (start, site::OBS_BODY),
+                (start + 1, site::OBS_BODY_2),
+                (start + 2, site::OBS_BODY),
             ] {
                 publish(step, body)?;
                 client.observe_quiet_for(Duration::from_secs(1))?;
@@ -436,19 +452,23 @@ impl CoapRsPeer {
                 || again.content_format != first.content_format
                 || again.observe.is_none()
             {
-                return Err("OBS_12 fresh registration on original endpoint".into());
+                return Err(format!("{scenario} fresh registration on original endpoint").into());
             }
-            changes(client, 7, false)?;
-            let observed = crate::grade::stock_cancel_observer(&self.capture.snapshot())?;
+            changes(client, start + 3, false)?;
+            let observed = crate::grade::stock_published_observer(&self.capture.snapshot(), reset)?;
             let received = client.take_capture().snapshot();
             if received.len() != observed.len()
                 || !received.iter().zip(&observed).all(|(a, b)| {
                     a.src == b.src && a.dst == b.dst && a.bytes == b.bytes && !a.decrypted
                 })
             {
-                return Err("OBS_12 observer and server disagree".into());
+                return Err(format!("{scenario} observer and server disagree").into());
             }
             if stock_fault {
+                if reset {
+                    crate::grade::stock_restart_registration_fault(&self.capture)?;
+                    return Err(crate::runner::OBSERVE_SERVER_RESET_REGISTRATION.into());
+                }
                 crate::grade::stock_cancel_registration_fault(&self.capture)?;
                 return Err(crate::runner::OBSERVE_SERVER_CANCEL_REGISTRATION.into());
             }

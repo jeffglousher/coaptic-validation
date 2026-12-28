@@ -57,6 +57,10 @@ def capture(events, dual=False, times=None):
 def archive(change=None):
     traces = [capture(owner(10), dual=True), capture(owner(20)), capture(stock()), capture(stock(40))]
     obs = hosted()["OBS"]
+    obs["schema"] = "plugtest-census/8"
+    for row in obs["rows"]:
+        if row["id"] == "TD_COAP_OBS_06" and row["server"] == "coap-rs":
+            row["status"] = "SKIP"
     for row in obs["rows"]:
         if row["id"] == "TD_COAP_OBS_12" and row["server"] == "coap-rs":
             row["status"] = "FAIL"
@@ -76,6 +80,20 @@ def archive(change=None):
 
 
 class CancelReplay(unittest.TestCase):
+    def test_reset_roster_is_explicit(self):
+        def current(_, obs):
+            obs["schema"] = "plugtest-census/10"
+            for row in obs["rows"]:
+                if row["id"] == "TD_COAP_OBS_06" and row["server"] == "coap-rs":
+                    row["status"] = "FAIL"
+
+        with self.assertRaises(ValueError):
+            audit.audit(*archive(current))
+        with self.assertRaises(ValueError):
+            audit.audit(*archive(), receipt_version=10)
+        self.assertEqual(audit.audit(*archive(current), receipt_version=10)["rows"],
+                         audit.audit(*archive())["rows"])
+
     def test_recovers_without_erasing_registration_failure(self):
         rows = audit.audit(*archive())["rows"]
         self.assertEqual([r["status"] for r in rows], ["WIRE_VERIFIED"] * 2 + ["WIRE_FAILURE"] * 2)

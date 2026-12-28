@@ -46,12 +46,12 @@ class History(unittest.TestCase):
 
     def test_availability_is_a_separate_dimension(self):
         data = history.compare([sample(i, v, suite=str(i) * 40)
-                                for i, v in enumerate((2, 4, 6, 8), 1)])
+                                for i, v in enumerate((2, 4, 6, 8, 10), 1)])
         self.assertIn("0 had differing receipt statuses", history.highlights(data)[0])
-        self.assertEqual([r["counts"]["SKIP"] for r in data["runs"]], [27, 26, 25, 24])
+        self.assertEqual([r["counts"]["SKIP"] for r in data["runs"]], [27, 26, 25, 24, 23])
         changed = [row for row in data["rows"] if row["changed"]]
         self.assertEqual({row["id"] for row in changed},
-                         {"TD_COAP_DTLS_03", "TD_COAP_OBS_09", "TD_COAP_OBS_12"})
+                         {"TD_COAP_DTLS_03", "TD_COAP_OBS_06", "TD_COAP_OBS_09", "TD_COAP_OBS_12"})
         for row in changed:
             self.assertEqual(row["results"][0], dict(status="SKIP", fixture="Unavailable"))
             self.assertEqual(row["results"][-1], dict(status="PASS", fixture="Required"))
