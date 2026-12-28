@@ -40,4 +40,5 @@ test_rs_limit
 test_server_soak
 test_soak_report
 test_token_clients
+test_token_server_replay
 test_wire

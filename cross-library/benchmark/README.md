@@ -225,6 +225,37 @@ For CORE_10 through CORE_12, `WRONG_TOKEN_LENGTH` means the request missed
 the test condition. It receives no pass credit and exits with status 1.
 Historical CORE_10 and CORE_12 receipts alone cannot prove token length.
 
+## Inspect empty token server controls
+
+Use the original observe-notifications archive from a run that includes
+[the supplemental tests](../../crates/coaptic-plugtest/README.md#empty-token-server-controls).
+Supply the archive digest, source revisions, run and attempt independently.
+
+```sh
+python -B token_server_replay.py "$archive" --sha256 "$digest" \
+  --suite "$suite" --library "$library" --acquisition "$run.$attempt"
+```
+
+The reader shows all six scheduled CORE_10 and CORE_12 statuses and checks
+the full 72-position CORE group for omissions. The four extra rows below
+`controls` use stock coap 0.28.1 as the client against each server. They
+exercise one four-byte token and one empty token per server. The self-pair
+shares an implementation. The server can be exercised independently even
+when a scheduled client cannot request an empty token.
+
+`VERIFIED` covers the supplemental request and response bytes. Roles and
+delivery to the application come from the harness. The bytes alone cannot
+prove the process of origin. Swapping two distinct exchanges with the same
+token between servers can escape detection. The reader rejects identical
+exchanges between controls, including a possible message ID collision. The allowlist
+requires exactly the public fixture exchange, which is stricter than the
+Plugtest. An absent export cannot establish server failure.
+
+Exit 1 keeps any missing, wrong-length or unsuccessful position visible.
+Exit 2 indicates invalid input or ambiguous evidence. Exit 0 requires
+successful controls with matching packets and 72 reported CORE passes.
+Supplemental controls never replace scheduled outcomes or qualify a product.
+
 ## Replay an Observe server restart
 
 Use the original version 14 archive with [observe_refresh_replay.py](observe_refresh_replay.py).

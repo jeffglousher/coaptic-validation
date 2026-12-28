@@ -18,11 +18,11 @@ integration groups write `census/{CORE,BLOCK,LINK,OBS,DTLS}.json` there. DTLS
 requires its feature. The expanded LINK capture mode uses a separate schedule.
 The focused CORE_01 repeat does not add another position.
 
-On GitHub Actions, each `plugtest-census/12` receipt includes the prepared
+On GitHub Actions, each `plugtest-census/14` receipt includes the prepared
 suite and library commits, workflow run ID and attempt. Captures require
 `COAPTIC_PREPARED_CAPTURE_SUITE` and `COAPTIC_PREPARED_CAPTURE_CORE` from
 the workflow inputs. Missing or malformed IDs stop the write.
-Local runs outside Actions emit `plugtest-census/11` without this identity.
+Local runs outside Actions emit `plugtest-census/13` without this identity.
 See the [archive reader](../../cross-library/benchmark/README.md#reconcile-the-hosted-plugtest-schedule)
 for the two verification modes.
 
@@ -42,9 +42,32 @@ are valid in [RFC 7252 Section 5.3.1](https://www.rfc-editor.org/rfc/rfc7252.htm
 Older CORE_10 and CORE_12 passes without packet evidence leave the token length
 unverified.
 
-The receipt omits packets and diagnostics. Keep the enclosing archive and its
+The census receipt omits packets and diagnostics. Keep the enclosing archive and its
 source identity together. Use separate wire evidence for independent replay.
 A group result alone cannot assign individual grades.
+
+### Empty-token server controls
+
+Run `cargo test --locked -p coaptic-plugtest --test interop token_server_controls`
+for four additional unprotected IPv4 loopback exchanges. Stock coap 0.28.1
+requests /test from each server, once with four token bytes (CORE_10) and
+once with an empty token (CORE_12). Require the two actual datagrams,
+matching message ID and token, ACK 2.05, text/plain and delivery of the
+fixture body. The stock self-pair shares its SDK and serves as a control.
+These trials do not change the 177 scheduled positions or give another
+client credit for generating the request.
+
+The pinned Coaptic App adapter uses the default token generator.
+`cargo test --locked -p coaptic-plugtest --lib token_fixture_app_binding -- --nocapture`
+checks whether that App profile can bind explicit lengths zero and eight,
+without sending. A binding refusal describes capability. It cannot grade a
+server or diagnose a protocol violation.
+
+With `COAPTIC_OBSERVE_CAPTURE_DIR` set, `token-controls.json` sits outside
+the census. It contains only role and test identifiers, fixed verdicts,
+the hosted identity when applicable and allowlisted direct CoAP frames.
+Unexpected traffic cannot be exported as a successful control. See the
+[offline reader](../../cross-library/benchmark/README.md#inspect-empty-token-server-controls).
 
 Timed mixed-stack dogfood (coap-rs client → coaptic server and the swap): GET/PUT/POST, Observe register/deregister, Block2/Block1. The run fails if mixed-stack `observe_register` / `observe_cancel` or Block assemble stay cold — not only `--compare`. A third leg is coaptic↔coaptic Observe **notify collect** (`App::notify` → client `take_response`) so `observe_notify` is not left cold — coap-rs is a register/deregister stub. `--oscore` (feature `oscore`) adds a coaptic↔coaptic OSCORE GET/PUT/POST loop plus Observe register/notify collect and Inner Block-wise (Block2 GET /large, Block1 PUT /large-update) with mirrored caller-owned `SecurityContext`s; the run fails if protect/unprotect, protected notify, or protected Block stays cold, or a token-matching plain 2.xx / plaintext notify completes a Call. The `coap` 0.28 peer has no OSCORE API. Default is 50 iterations; short CI smoke: `--iterations 2` and `--oscore --iterations 2`. Prints wall min/mean/p50/p99/max, Engine occupancy, `app.metrics()`, and a **coverage** section (mixed vs still coaptic-only).
 

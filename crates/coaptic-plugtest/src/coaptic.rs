@@ -583,6 +583,31 @@ fn bind_client<T: DatagramIo<Error = std::io::Error>>(io: T) -> Result<ClientApp
         .map_err(|e| PeerError(format!("bind: {e}")))
 }
 
+// Capability only. This never sends a datagram or substitutes an Engine
+// request for an App client. A future App may support empty tokens.
+#[cfg(test)]
+#[test]
+fn token_fixture_app_binding_reports_supported_lengths() {
+    for n in [0, 8] {
+        let (socket, local) = bind_loopback().unwrap();
+        let capture = Capture::new();
+        let io = CapturingIo::new(socket, local, capture.clone());
+        let binding = App::profile::<profiles::Default>()
+            .randomness(|bytes| getrandom::fill(bytes).is_ok())
+            .block_wise::<true>()
+            .allow_unprotected()
+            .token_length(n)
+            .bind(io);
+        let accepted = match binding {
+            Ok(_) => true,
+            Err(coaptic::BuildError::TokenLength) if n == 0 => false,
+            Err(e) => panic!("unexpected App binding failure: {e}"),
+        };
+        assert!(capture.snapshot().is_empty());
+        eprintln!("token_fixture App length={n} binding={accepted}");
+    }
+}
+
 fn start_client<T: DatagramIo<Error = std::io::Error>>(
     io: T,
     dest: SocketAddr,

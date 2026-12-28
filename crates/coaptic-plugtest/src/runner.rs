@@ -433,15 +433,27 @@ fn drive_td(
         "TD_COAP_CORE_09" | "TD_COAP_CORE_11" | "TD_COAP_CORE_17" => {
             separate_get(client, dest, id, Duration::from_secs(3))
         }
-        "TD_COAP_CORE_10" => {
+        "TD_COAP_CORE_10" | "TD_COAP_CORE_12" => {
             let mut r = ClientRequest::get(&["test"]);
-            r.token_len = Some(4);
-            basic(client, dest, r, Code::CONTENT)
-        }
-        "TD_COAP_CORE_12" => {
-            let mut r = ClientRequest::get(&["test"]);
-            r.token_len = Some(0);
-            basic(client, dest, r, Code::CONTENT)
+            r.token_len = Some(if id == "TD_COAP_CORE_12" { 0 } else { 4 });
+            let delivered = client.send_request(dest, &r)?;
+            // This SDK has no client tap. The server has already recorded
+            // its response by the time the client delivers it.
+            let tap = if client.name() == "coap-rs" {
+                server.take_capture()
+            } else {
+                client.take_capture()
+            };
+            let packets = tap.snapshot();
+            if packets.len() != 2
+                || delivered.payload != site::TEST_BODY
+                || !crate::coap_rs::matches_delivery(&packets, 1, &delivered)
+            {
+                return Err(
+                    format!("{id} application delivery does not match direct response").into(),
+                );
+            }
+            Ok(())
         }
         "TD_COAP_CORE_13" => basic(
             client,
