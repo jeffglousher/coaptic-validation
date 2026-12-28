@@ -1175,6 +1175,58 @@ A failed repair prerequisite leaves the Reset untested. A silent peer alone
 cannot establish why delivery stopped. No authenticated Reset or protected
 Observe serial claim follows from this profile.
 
+## Deferred notifications and Message ID reuse
+
+Use the `q2-notify` image and the same environment as the notification
+commands above. Choose a new private directory for each build.
+
+```sh
+python -B q1_cancel.py "$NEW_PRIVATE_DIR" "$NOTIFY_IMAGE" --notify-expiry
+python -B q1_cancel.py "$NEW_PRIVATE_DIR" "$NOTIFY_IMAGE" --notify-expiry --verify "$FINISH_SHA256"
+```
+
+The [expiry profile](q2_expiry.py) separates how long a representation
+can be retained from how long a Reset can reject a notification.
+Register a NON observation at 0 ms and complete the deferred response
+at 1 ms. Both 32-byte Q-Block2 blocks carry Observe, the same ETag,
+Max-Age 600 and Size2 64. The deferred lifetime is 494,000 ms.
+All times use the controlled App clock on IPv4 loopback.
+
+| Age since completion (ms) | Original port, either observed MID | Other port, unrelated MID or no Reset |
+| --- | --- | --- |
+| 144,999 | No changed blocks | Both changed blocks |
+| 145,000, 145,001 or 247,000 | Both changed blocks | Both changed blocks |
+| Same MID newly used for an ordinary response | Both changed blocks | Both changed blocks |
+
+Signal once 5,000 ms after the Reset step and check both the bytes and
+metadata of any expected notification. Poll again 5,000 ms later. The
+four ages each run six cases in unprotected and OSCORE modes. The reuse
+row adds six unprotected cases. Run all 54 cases in both orders, with
+one fresh process per trial. The 108 results are service checks.
+
+For reuse, a separate loopback socket exchanges 65,534 NON GETs with the
+same server at tick 2. The fixture checks every response, including its
+token, payload and sequential MID, and logs batch ranges. It closes that
+socket before the original client requests the same ordinary resource twice at
+247,002 and 247,003 ms. Both wire views must show the two original MIDs
+on new responses with fresh tokens before the Reset step at 247,004 ms.
+Missing reuse evidence leaves the case incomplete. The filler exchanges
+have aggregate receipts only and provide no throughput measurement.
+
+Check verdicts after verification. A matching Reset needs the no-Reset,
+unrelated and both wrong-port controls in the same build, mode, order
+and age group. A positive result after expiry also needs the corresponding
+live cancellation and its controls. The verifier lists affected trial
+indices, cases and reasons. Inspect `trial-NNN.json` for the private trace.
+
+[RFC 7252 section 4.4](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.4)
+defines Reset matching. [Section 4.8.2](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.8.2)
+gives the default lifetime values. [RFC 7641 section 4.5](https://www.rfc-editor.org/rfc/rfc7641.html#section-4.5)
+covers rejection of notifications. The exact cutoff, consecutive allocation
+and delivery ticks are suite expectations. This profile makes no claim
+about authenticated Reset, protected serial values, inherited pacing,
+interrupted sends, wall time or product qualification.
+
 ## Ordinary GET with one receive body
 
 Use the opt-in `full-response-probe` build of `q1-cancel`. The retention role

@@ -445,7 +445,7 @@ def parse(row, entry, action, tick, packet=None, channel=0):
                 "delivery must precede response or handler effect")
     received, sent, effects = [], [], []
     for i, line in enumerate(entry["lines"]):
-        if row.get("role") in ("protected", "unprotected"):
+        if row.get("role") in ("protected", "unprotected", "expiry-protected", "expiry-unprotected"):
             # The notification fixture prints these after app.poll() returns.
             # Check the raw order before separating packets from effects.
             last = len(entry["lines"]) - 1
@@ -490,7 +490,7 @@ def parse(row, entry, action, tick, packet=None, channel=0):
         # Both observers agree on the destination. Keep that client
         # behavior distinct from an unconfirmed packet or delivery.
         require(row.get("role") in ("continue", "continue-distinct", "combined", "combined-full", "q2spacing", "q2defer", "q2single", "retention", "watch",
-                                     "protected", "unprotected"),
+                                     "protected", "unprotected", "expiry-protected", "expiry-unprotected"),
                 "reply sent to wrong peer")
         effects.append("WRONG_PEER")
     return [bytes.fromhex(data) for _, data in sent], effects
@@ -581,6 +581,9 @@ def acquire(exe, row):
 
 
 def judge(row, step):
+    if row["role"] in ("expiry-protected", "expiry-unprotected"):
+        import q2_expiry
+        return q2_expiry.judge(row, step)
     if row["role"] in ("protected", "unprotected"):
         import q2_notify
         return q2_notify.judge(row, step)
@@ -693,7 +696,7 @@ def plan(files, body_token=False, pressure=False, *, response_tokens=False,
          reply_recovery=False, reply_large=False, continue_recovery=False, reply_isolation=False, combined=False,
          combined_delivery=False, combined_full=False, repair_spacing=False, repair_boundary=False, repair_feedback=False, repair_capacity=False, reply_spacing=False, reply_progress=False,
          reply_late_poll=False, upload_history=False, deferred_reply=False, deferred_progress=False,
-         immediate_reply=False, notify=False, notify_continue=False, notify_age=False, notify_repair=False,
+         immediate_reply=False, notify=False, notify_continue=False, notify_age=False, notify_repair=False, notify_expiry=False,
          report_ids=False, report_match=False,
          retention=False, retention_boundary=False, observe_replacement=False, observe_repair=False, observe_renewal=False,
          observe_replies=False):
@@ -704,7 +707,7 @@ def plan(files, body_token=False, pressure=False, *, response_tokens=False,
     modes = (body_token, pressure, response_tokens, reply_recovery, reply_large, continue_recovery,
              reply_isolation, combined, combined_delivery, combined_full, repair_spacing, repair_boundary, repair_feedback, repair_capacity, reply_spacing,
              reply_progress, reply_late_poll, upload_history, deferred_reply, deferred_progress, immediate_reply, notify,
-             notify_continue, notify_age, notify_repair, report_ids, report_match, retention, retention_boundary, observe_replacement, observe_repair,
+             notify_continue, notify_age, notify_repair, notify_expiry, report_ids, report_match, retention, retention_boundary, observe_replacement, observe_repair,
              observe_renewal, observe_replies)
     single = any(modes[3:])
     require(sum(modes) <= 1, "separate control schedules")
@@ -747,10 +750,14 @@ def plan(files, body_token=False, pressure=False, *, response_tokens=False,
             profile, schedule = q2_retention.PROFILE, q2_retention.schedule()
         helpers.append(q2_retention)
         references = ["9177/4.4", "9177/4.6", "9177/7.2", "7252/4.4", "7252/5.10.5"]
-    elif notify or notify_continue or notify_age or notify_repair:
+    elif notify or notify_continue or notify_age or notify_repair or notify_expiry:
         import q2_notify
         import oscore_qblock1
-        if notify_repair:
+        if notify_expiry:
+            import q2_expiry
+            profile, schedule = q2_expiry.PROFILE, q2_expiry.schedule()
+            helpers.append(q2_expiry)
+        elif notify_repair:
             profile, schedule = q2_notify.REPAIR_PROFILE, q2_notify.repair_schedule()
         elif notify_age:
             profile, schedule = q2_notify.AGE_PROFILE, q2_notify.age_schedule()
@@ -764,7 +771,8 @@ def plan(files, body_token=False, pressure=False, *, response_tokens=False,
                     helpers=[source_digest(Path(mod.__file__)) for mod in
                              (*helpers, q2_notify, oscore_qblock1)],
                     references=["9177/4.4", "9177/4.5", "9177/4.6", "9177/7.2",
-                                "7641/4.5", "7252/4.4", "8613/4.1.3.5", "8613/C.1"],
+                                "7641/4.5", "7252/4.4", "8613/4.1.3.5", "8613/C.1"]
+                               + (["7252/4.8.2"] if notify_expiry else []),
                     topology="IPv4 loopback, separate processes, deterministic App clock",
                     limits="Service profile. No wall timing, protected serial or release credit.")
     elif immediate_reply:
@@ -870,7 +878,7 @@ def verify(folder, files, seal, body_token=False, pressure=False, *, response_to
            reply_recovery=False, reply_large=False, continue_recovery=False, reply_isolation=False, combined=False,
            combined_delivery=False, combined_full=False, repair_spacing=False, repair_boundary=False, repair_feedback=False, repair_capacity=False, reply_spacing=False, reply_progress=False,
            reply_late_poll=False, upload_history=False, deferred_reply=False, deferred_progress=False,
-           immediate_reply=False, notify=False, notify_continue=False, notify_age=False, notify_repair=False,
+           immediate_reply=False, notify=False, notify_continue=False, notify_age=False, notify_repair=False, notify_expiry=False,
            report_ids=False, report_match=False,
            retention=False, retention_boundary=False, observe_replacement=False, observe_repair=False, observe_renewal=False,
            observe_replies=False):
@@ -887,7 +895,7 @@ def verify(folder, files, seal, body_token=False, pressure=False, *, response_to
                   upload_history=upload_history, report_ids=report_ids, report_match=report_match,
                   deferred_reply=deferred_reply,
                   deferred_progress=deferred_progress, immediate_reply=immediate_reply,
-                  notify=notify, notify_continue=notify_continue, notify_age=notify_age, notify_repair=notify_repair,
+                  notify=notify, notify_continue=notify_continue, notify_age=notify_age, notify_repair=notify_repair, notify_expiry=notify_expiry,
                   retention=retention,
                   retention_boundary=retention_boundary, observe_replacement=observe_replacement,
                   observe_repair=observe_repair, observe_renewal=observe_renewal,
@@ -923,6 +931,9 @@ def verify(folder, files, seal, body_token=False, pressure=False, *, response_to
             require(history not in histories, "repeated step history")
             histories.add(history)
         results.append(row)
+    if notify_expiry:
+        import q2_expiry
+        return q2_expiry.assess(results)
     if notify or notify_continue or notify_age or notify_repair:
         import q2_notify
         return q2_notify.assess_resets(results)
@@ -939,7 +950,7 @@ def capture(folder, files, body_token=False, pressure=False, *, response_tokens=
             reply_recovery=False, reply_large=False, continue_recovery=False, reply_isolation=False, combined=False,
             combined_delivery=False, combined_full=False, repair_spacing=False, repair_boundary=False, repair_feedback=False, repair_capacity=False, reply_spacing=False, reply_progress=False,
             reply_late_poll=False, upload_history=False, deferred_reply=False, deferred_progress=False,
-            immediate_reply=False, notify=False, notify_continue=False, notify_age=False, notify_repair=False,
+            immediate_reply=False, notify=False, notify_continue=False, notify_age=False, notify_repair=False, notify_expiry=False,
             report_ids=False, report_match=False,
             retention=False, retention_boundary=False, observe_replacement=False, observe_repair=False, observe_renewal=False,
             observe_replies=False):
@@ -954,7 +965,7 @@ def capture(folder, files, body_token=False, pressure=False, *, response_tokens=
                   upload_history=upload_history, report_ids=report_ids, report_match=report_match,
                   deferred_reply=deferred_reply,
                   deferred_progress=deferred_progress, immediate_reply=immediate_reply,
-                  notify=notify, notify_continue=notify_continue, notify_age=notify_age, notify_repair=notify_repair,
+                  notify=notify, notify_continue=notify_continue, notify_age=notify_age, notify_repair=notify_repair, notify_expiry=notify_expiry,
                   retention=retention,
                   retention_boundary=retention_boundary, observe_replacement=observe_replacement,
                   observe_repair=observe_repair, observe_renewal=observe_renewal,
@@ -977,6 +988,8 @@ def capture(folder, files, body_token=False, pressure=False, *, response_tokens=
         if ((notify or notify_continue or notify_age or notify_repair) and status == "PASS" and "-foreign-" not in case
                 and case.rsplit("-", 1)[-1].isdigit()):
             status = "SILENT (pending controls)"
+        if notify_expiry and "-own-" in case and status == "PASS":
+            status += " (pending controls)"
         if notify_repair and case.endswith("-response") and "blocked" not in marks:
             status += " (pending controls)"
         print(i, side, role, case, status, reason, flush=True)
@@ -991,7 +1004,7 @@ def capture(folder, files, body_token=False, pressure=False, *, response_tokens=
                  upload_history=upload_history, report_ids=report_ids, report_match=report_match,
                  deferred_reply=deferred_reply,
                  deferred_progress=deferred_progress, immediate_reply=immediate_reply,
-                 notify=notify, notify_continue=notify_continue, notify_age=notify_age, notify_repair=notify_repair,
+                 notify=notify, notify_continue=notify_continue, notify_age=notify_age, notify_repair=notify_repair, notify_expiry=notify_expiry,
                  retention=retention,
                  retention_boundary=retention_boundary, observe_replacement=observe_replacement,
                  observe_repair=observe_repair, observe_renewal=observe_renewal,
@@ -1041,6 +1054,8 @@ if __name__ == "__main__":
                       help="withhold Continue during ordinary deferred Q-Block2, then check recovery")
     mode.add_argument("--notify", action="store_true",
                       help="check Q-Block2 Observe progress, repair and Reset with the notify image")
+    mode.add_argument("--notify-expiry", action="store_true",
+                      help="check deferred Observe Reset lifetime and actual MID reuse with the notify image")
     mode.add_argument("--notify-repair", action="store_true",
                       help="distinguish a Reset for a repair response from one for a notification")
     mode.add_argument("--notify-age", action="store_true",
@@ -1086,7 +1101,7 @@ if __name__ == "__main__":
                     deferred_reply=args.deferred_reply,
                     deferred_progress=args.deferred_progress, immediate_reply=args.immediate_reply,
                     notify=args.notify, notify_continue=args.notify_continue, notify_age=args.notify_age,
-                    notify_repair=args.notify_repair,
+                    notify_repair=args.notify_repair, notify_expiry=args.notify_expiry,
                     retention=args.retention, retention_boundary=args.retention_boundary,
                     observe_replacement=args.observe_replacement, observe_repair=args.observe_repair,
                     observe_renewal=args.observe_renewal, observe_replies=args.observe_replies)
@@ -1095,6 +1110,11 @@ if __name__ == "__main__":
         seal = capture(target, images, args.body_token, args.slot_pressure, **selected)
     print("finish", seal, flush=True)
     trials = verify(target, images, seal, args.body_token, args.slot_pressure, **selected)
+    if args.notify_expiry:
+        for row in trials:
+            if row["status"] != "PASS":
+                print(row["index"], row["role"], row["case"], row["status"],
+                      row.get("error") or row.get("missing_controls") or row.get("marks"))
     if args.notify_repair:
         import q2_notify
         for detail in q2_notify.repair_diagnostics(trials):
