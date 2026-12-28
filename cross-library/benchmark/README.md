@@ -251,6 +251,45 @@ The cell details and CSV retain the sample and ownership hashes. A sender
 failure before a planned drop leaves recovery untested. Other positions
 and endpoint grades remain unchanged. The repeat covers IPv4 loopback only.
 
+### Check the outage and server endurance supplements
+
+With the reverse repeat inputs, add both sealed outage directories in
+acquisition order and the server endurance archive. Supply independent
+SHA-256 seals and the full acquisition revision of the endurance runner.
+
+```text
+--supplements "$first" "$first_seal" "$second" "$second_seal" \
+  "$server_archive" "$capture_sha256" "$runner_revision"
+```
+
+Each outage directory holds `sealed.json`, `plan.json` and one named
+JSON record per implementation. Keep the original filenames. The
+[reader](native_supplements.py) checks the ordered hashes, reverse
+acquisition order, link to the preceding seal, recorded build inputs,
+process identities, sampled sockets and clock windows. No recorded
+command runs. The [server endurance reader](soak_report.py) checks
+the complete archive against the same clean inputs. Run in the existing
+benchmark environment with `psutil` installed.
+
+Select **Separate runs on matching images** to inspect both roles for
+Block2 interruption and the **server** role for endurance. A client
+restarts in a fresh process. The reference receiver would stop on a
+restart request with the Block2 M bit set in A and ignore that bit in B.
+Both runs grade the sender strictly. The trials also reverse order, so
+avoid attributing differences to either change alone. Discarded requests
+include the initial block-one request. A stopped restart has an elapsed
+time and no completed body. Mixed means the two sender or server grades
+differ. A position counts once even with two observations.
+
+**Recorded outside both studies** shows the historical register grades
+for recorded positions outside the original clean run and these
+supplements. Use the `study_coverage` column in `cells.csv` to select the
+same positions. A separate observation leaves the original clean result
+unchanged. Partial capture, a missing role or a different build prevents
+this optional comparison from being emitted. The evidence can establish
+consistency with the saved inputs, never capture authenticity, current
+product qualification or a speed ranking.
+
 ### Verify open positions and exclusions
 
 With the clean source replay, add the four original decision inputs and
