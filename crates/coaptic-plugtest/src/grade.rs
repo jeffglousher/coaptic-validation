@@ -202,6 +202,14 @@ impl Catalog {
         grade_td(td, expect, capture)
     }
 
+    /// Require the six publisher exchanges and the changed restart seed.
+    pub fn grade_stock_refresh(&self, capture: &Capture) -> Result<(), String> {
+        if !self.tds.contains_key("TD_COAP_OBS_04") {
+            return Err("missing OBS04 expectation".into());
+        }
+        grade_refresh(&stock_refresh_observer(&capture.snapshot())?, true)
+    }
+
     /// Grade OBS_06 only after checking all nine publisher exchanges and
     /// the three quiet intervals on the original, unfiltered server trace.
     pub fn grade_stock_restart(&self, capture: &Capture) -> Result<(), String> {
@@ -799,15 +807,63 @@ fn grade_observe_client_off(packets: &[Packet]) -> Result<(), String> {
 
 /// Same-token recovery after real elapsed Max-Age plus MAX_LATENCY.
 fn grade_observe_server_reset(packets: &[Packet]) -> Result<(), String> {
-    let mut ordered = packets.to_vec();
-    ordered.sort_by_key(|p| p.t_ns);
-    let mut seen = HashSet::new();
-    ordered.retain(|p| seen.insert((p.src, p.dst, p.bytes.clone())));
-    if ordered.len() != 12 {
-        return Err("OBS04 requires two complete six-datagram observation phases".into());
+    match packets.len() {
+        12 => grade_refresh(packets, false),
+        24 => {
+            // The self pair appends a server tap to the client tap.
+            // A retransmission is evidence, never an extra copy to discard.
+            let (client, server) = packets.split_at(12);
+            refresh_taps(client, server)?;
+            // Arrival jitter is not evidence of a short server send interval.
+            refresh_wait(client)?;
+            grade_refresh(server, false)
+        }
+        _ => Err("OBS04 requires one or two complete ordered taps".into()),
     }
-    grade_confirmable_observe(&ordered[..6])?;
-    grade_confirmable_observe(&ordered[6..])?;
+}
+
+pub(crate) fn refresh_taps(client: &[Packet], server: &[Packet]) -> Result<(), String> {
+    if client.len() != 12
+        || server.len() != 12
+        || client.windows(2).any(|w| w[0].t_ns > w[1].t_ns)
+        || server.windows(2).any(|w| w[0].t_ns > w[1].t_ns)
+    {
+        return Err("OBS04 incomplete or disordered taps".into());
+    }
+    for (a, b) in client.iter().zip(server) {
+        let (sent, received) = if a.src == client[0].src {
+            (a, b)
+        } else {
+            (b, a)
+        };
+        if a.decrypted
+            || b.decrypted
+            || a.src != b.src
+            || a.dst != b.dst
+            || a.bytes != b.bytes
+            || sent.t_ns >= received.t_ns
+        {
+            return Err("OBS04 inconsistent taps".into());
+        }
+    }
+    Ok(())
+}
+
+pub(crate) fn stock_refresh_observer(all: &[Packet]) -> Result<Vec<Packet>, String> {
+    let owner = published_series(all, "OBS_04", &[0, 4, 8, 12, 16, 20], 12)?;
+    if all[14].t_ns.saturating_sub(all[13].t_ns) < crate::runner::OBSERVE_RESET_WAIT.as_nanos() {
+        return Err("OBS04 refresh too early after restart PUT".into());
+    }
+    Ok(owner)
+}
+
+fn grade_refresh(ordered: &[Packet], changed_seed: bool) -> Result<(), String> {
+    if ordered.len() != 12
+        || ordered.iter().any(|p| p.decrypted)
+        || ordered.windows(2).any(|w| w[0].t_ns > w[1].t_ns)
+    {
+        return Err("OBS04 incomplete or disordered observation".into());
+    }
     let initial = decode(&ordered[0].bytes).map_err(|e| format!("OBS04 initial: {e:?}"))?;
     let refresh = decode(&ordered[6].bytes).map_err(|e| format!("OBS04 refresh: {e:?}"))?;
     let last = decode(&ordered[4].bytes).map_err(|e| format!("OBS04 last notification: {e:?}"))?;
@@ -823,6 +879,15 @@ fn grade_observe_server_reset(packets: &[Packet]) -> Result<(), String> {
     {
         return Err("OBS04 same endpoint, token and request identity refresh".into());
     }
+    refresh_wait(ordered)?;
+    if restarted.observe() != Some(Ok(0)) || last.observe() != Some(Ok(2)) {
+        return Err("OBS04 reset sequence was not exercised".into());
+    }
+    refresh_grade_series(ordered, changed_seed)
+}
+
+fn refresh_wait(ordered: &[Packet]) -> Result<(), String> {
+    let last = decode(&ordered[4].bytes).map_err(|_| "OBS04 last notification")?;
     let max_age = match last.max_age() {
         Some(Ok(age)) => age,
         None => 60,
@@ -832,10 +897,44 @@ fn grade_observe_server_reset(packets: &[Packet]) -> Result<(), String> {
     if ordered[6].t_ns.saturating_sub(ordered[4].t_ns) < wait_ns {
         return Err("OBS04 refresh before real Max-Age plus MAX_LATENCY".into());
     }
-    if restarted.observe() != Some(Ok(0)) || last.observe() != Some(Ok(2)) {
-        return Err("OBS04 reset sequence was not exercised".into());
-    }
     Ok(())
+}
+
+fn refresh_grade_series(ordered: &[Packet], changed_seed: bool) -> Result<(), String> {
+    // RFC 7252 sections 4.4 and 4.8.2. Check the sender's CONs across
+    // the reset. Client GETs and the ACKs echoing them have a separate scope.
+    let mut faults = Vec::new();
+    for i in [2, 4] {
+        for j in [8, 10] {
+            let a = decode(&ordered[i].bytes).map_err(|_| "OBS04 initial change")?;
+            let b = decode(&ordered[j].bytes).map_err(|_| "OBS04 renewed change")?;
+            if ordered[i].src == ordered[j].src
+                && ordered[i].dst == ordered[j].dst
+                && a.ty() == Type::Confirmable
+                && b.ty() == Type::Confirmable
+                && a.message_id() == b.message_id()
+                && ordered[j].t_ns - ordered[i].t_ns < 247_000_000_000
+            {
+                faults.push(format!(
+                    "server CON MID {} reused within 247 s",
+                    a.message_id().get()
+                ));
+            }
+        }
+    }
+    for (phase, data, flip) in [
+        ("initial", &ordered[..6], false),
+        ("renewed", &ordered[6..], changed_seed),
+    ] {
+        if let Err(e) = grade_confirmable_series(data, flip) {
+            faults.push(format!("{phase} {e}"));
+        }
+    }
+    if faults.is_empty() {
+        Ok(())
+    } else {
+        Err(format!("OBS04 {}", faults.join(", ")))
+    }
 }
 
 /// Both independently reset initial-size cases and mixed notification forms.
@@ -1644,6 +1743,7 @@ fn published_series(
     for (i, at) in puts.iter().copied().enumerate() {
         let req = &all[at];
         let notify = match td {
+            "OBS_04" => matches!(at, 4 | 8 | 16 | 20),
             "OBS_06" => matches!(at, 4 | 8 | 12 | 24 | 28),
             "OBS_11" => i != 0,
             _ => matches!(at, 4 | 8 | 22 | 26),
@@ -1856,6 +1956,10 @@ fn stock_messages(
 /// Literal OBS_01 exchange: one registration and two fully acknowledged CON
 /// notifications. Deduplicate the client/server taps, preserving wire order.
 fn grade_confirmable_observe(packets: &[Packet]) -> Result<(), String> {
+    grade_confirmable_series(packets, false)
+}
+
+fn grade_confirmable_series(packets: &[Packet], changed_seed: bool) -> Result<(), String> {
     let mut ordered: Vec<_> = packets.iter().collect();
     ordered.sort_by_key(|p| p.t_ns);
     let mut seen = HashSet::new();
@@ -1884,11 +1988,12 @@ fn grade_confirmable_observe(packets: &[Packet]) -> Result<(), String> {
         return Err("OBS_01 CON registration".into());
     }
     let mut previous = None;
-    for (i, body) in [
-        (1, crate::site::OBS_BODY),
-        (2, crate::site::OBS_BODY_2),
-        (4, crate::site::OBS_BODY),
-    ] {
+    for i in [1, 2, 4] {
+        let body = if (i == 2) != changed_seed {
+            crate::site::OBS_BODY_2
+        } else {
+            crate::site::OBS_BODY
+        };
         let p = parsed[i];
         if ordered[i].src != server
             || ordered[i].dst != client
@@ -2937,19 +3042,86 @@ mod observe_reset_tests {
         for client in ["coap-rs", "coaptic"] {
             check(client);
         }
+    }
+
+    // Synthetic wire mutations keep the 160 s live control separate.
+    #[test]
+    fn refresh_contract_boundary_and_tap_integrity() {
+        let c = "127.0.0.1:10000".parse().unwrap();
+        let s = "127.0.0.1:10001".parse().unwrap();
+        let mut trace = Vec::new();
+        for phase in [0u8, 1] {
+            for index in 0..6 {
+                let mid = phase + 1;
+                let id = index / 2;
+                let client = matches!(index, 0 | 3 | 5);
+                let bytes = match index {
+                    0 => vec![0x41, 1, 0, mid, 42, 0x60, 0x53, b'o', b'b', b's'],
+                    3 | 5 => vec![0x60, 0, 0, id],
+                    _ => {
+                        let mut bytes = if index == 1 {
+                            vec![0x61, 69, 0, mid, 42, 0x60]
+                        } else {
+                            vec![0x41, 69, 0, id, 42, 0x61, id]
+                        };
+                        bytes.extend([0x60, 0xff]);
+                        bytes.extend(if id == 1 {
+                            crate::site::OBS_BODY_2
+                        } else {
+                            crate::site::OBS_BODY
+                        });
+                        bytes
+                    }
+                };
+                trace.push(Packet {
+                    src: if client { c } else { s },
+                    dst: if client { s } else { c },
+                    t_ns: 1_000 + u128::from(phase) * 247_000_000_000 + u128::from(index) * 100,
+                    bytes,
+                    decrypted: false,
+                });
+            }
+        }
+        grade_observe_server_reset(&trace).unwrap();
+        let mut early = trace.clone();
+        for p in &mut early[6..] {
+            p.t_ns -= 1;
+        }
         assert!(
-            crate::runner::run_td(
-                "TD_COAP_OBS_04",
-                crate::runner::Pair {
-                    client: "coaptic",
-                    server: "coap-rs"
-                }
-            )
-            .error
-            .as_deref()
-            .unwrap()
-            .starts_with("SKIP:")
+            grade_observe_server_reset(&early)
+                .unwrap_err()
+                .contains("MID")
         );
+        // Equal client and server MIDs are allowed in opposite directions.
+        for i in [8, 9, 10, 11] {
+            early[i].bytes[3] += 2;
+        }
+        grade_observe_server_reset(&early).unwrap();
+        let mut duplicate = early.clone();
+        duplicate.insert(1, early[1].clone());
+        assert!(grade_observe_server_reset(&duplicate).is_err());
+        let mut dual = trace.clone();
+        dual.extend(trace);
+        assert!(grade_observe_server_reset(&dual).is_err());
+        for packet in &mut dual[12..] {
+            if packet.src == c {
+                packet.t_ns += 1;
+            } else {
+                packet.t_ns -= 1;
+            }
+        }
+        grade_observe_server_reset(&dual).unwrap();
+        dual[2].t_ns += 2;
+        grade_observe_server_reset(&dual).unwrap();
+        dual[14].t_ns += 1;
+        assert!(
+            grade_observe_server_reset(&dual)
+                .unwrap_err()
+                .contains("MID")
+        );
+        dual[14].t_ns -= 1;
+        dual[19].bytes[4] ^= 1;
+        assert!(grade_observe_server_reset(&dual).is_err());
     }
 
     fn check(client: &'static str) {

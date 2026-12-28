@@ -143,6 +143,7 @@ fn run_locked(id: &str, pair: Pair, extended: bool) -> TdResult {
     if matches!(
         id,
         "TD_COAP_OBS_01"
+            | "TD_COAP_OBS_04"
             | "TD_COAP_OBS_06"
             | "TD_COAP_OBS_09"
             | "TD_COAP_OBS_10"
@@ -156,7 +157,10 @@ fn run_locked(id: &str, pair: Pair, extended: bool) -> TdResult {
         let run = server.stock_observe_server(&mut client, id);
         // The stock reset, loss or cancellation trace must include every publisher PUT
         // and the server's quiet intervals, even if the client was silent.
-        let capture = if matches!(id, "TD_COAP_OBS_06" | "TD_COAP_OBS_11" | "TD_COAP_OBS_12") {
+        let capture = if matches!(
+            id,
+            "TD_COAP_OBS_04" | "TD_COAP_OBS_06" | "TD_COAP_OBS_11" | "TD_COAP_OBS_12"
+        ) {
             server.take_capture()
         } else {
             client.take_capture()
@@ -305,7 +309,13 @@ fn grade_td(
                         hex: None,
                     });
             }
-            if id == "TD_COAP_OBS_12" && pair.server == "coap-rs" {
+            if id == "TD_COAP_OBS_04" && pair.server == "coap-rs" {
+                c.grade_stock_refresh(&capture)
+            } else if id == "TD_COAP_OBS_04"
+                && capture.snapshot().len() != if pair.client == pair.server { 24 } else { 12 }
+            {
+                Err("OBS04 missing or extra tap".into())
+            } else if id == "TD_COAP_OBS_12" && pair.server == "coap-rs" {
                 c.grade_stock_cancel(&capture)
             } else if id == "TD_COAP_OBS_06" && pair.server == "coap-rs" {
                 c.grade_stock_restart(&capture)
@@ -318,6 +328,12 @@ fn grade_td(
             Ok(()) => None,
             Err(e) => Some(format!("grade: {e}")),
         },
+        Err(e) if id == "TD_COAP_OBS_04" && pair.server == "coap-rs" => {
+            Some(match load().and_then(|c| c.grade_stock_refresh(&capture)) {
+                Ok(()) => e.0,
+                Err(wire) => format!("{}. Wire grade: {wire}", e.0),
+            })
+        }
         Err(e)
             if matches!(
                 id,
@@ -939,7 +955,7 @@ fn observe_client_off(
 
 // Default Max-Age for these CON fixtures is 60 s, plus RFC7252 MAX_LATENCY
 // of 100 s. Real elapsed time also exceeds RFC7641's 128 s reorder window.
-const OBSERVE_RESET_WAIT: Duration = Duration::from_secs(160);
+pub(crate) const OBSERVE_RESET_WAIT: Duration = Duration::from_secs(160);
 fn observe_server_reset(
     dest: SocketAddr,
     client: &mut dyn Peer,
@@ -954,13 +970,18 @@ fn observe_server_reset(
     let mut request = ClientRequest::get(&["obs"]);
     request.observe = Some(0);
     let initial = client.begin_observe(dest, &request)?;
-    if initial.payload != site::OBS_BODY {
+    if initial.payload != site::OBS_BODY
+        || !crate::coap_rs::matches_delivery(&server.take_capture().snapshot(), 1, &initial)
+    {
         return Err(PeerError("OBS04 initial body".into()));
     }
     let client_endpoint = client.local_addr();
-    for body in [site::OBS_BODY_2, site::OBS_BODY] {
+    for (index, body) in [(2, site::OBS_BODY_2), (4, site::OBS_BODY)] {
         server.notify_confirmable(&["obs"], body)?;
-        if client.take_notification(Duration::from_secs(3))?.payload != body {
+        let value = client.take_notification(Duration::from_secs(3))?;
+        if value.payload != body
+            || !crate::coap_rs::matches_delivery(&server.take_capture().snapshot(), index, &value)
+        {
             return Err(PeerError("OBS04 initial notification".into()));
         }
         client.observe_quiet_for(Duration::from_millis(20))?;
@@ -973,12 +994,18 @@ fn observe_server_reset(
     // Poll continuously: any unwanted application delivery aborts the quiet interval.
     client.observe_quiet_for(OBSERVE_RESET_WAIT)?;
     let refreshed = client.request_on_observe(dest, &request)?;
-    if refreshed.payload != site::OBS_BODY || client.local_addr() != client_endpoint {
+    if refreshed.payload != site::OBS_BODY
+        || !crate::coap_rs::matches_delivery(&server.take_capture().snapshot(), 7, &refreshed)
+        || client.local_addr() != client_endpoint
+    {
         return Err(PeerError("OBS04 refresh body/endpoint".into()));
     }
-    for body in [site::OBS_BODY_2, site::OBS_BODY] {
+    for (index, body) in [(8, site::OBS_BODY_2), (10, site::OBS_BODY)] {
         server.notify_confirmable(&["obs"], body)?;
-        if client.take_notification(Duration::from_secs(3))?.payload != body {
+        let value = client.take_notification(Duration::from_secs(3))?;
+        if value.payload != body
+            || !crate::coap_rs::matches_delivery(&server.take_capture().snapshot(), index, &value)
+        {
             return Err(PeerError("OBS04 renewed notification".into()));
         }
         client.observe_quiet_for(Duration::from_millis(20))?;

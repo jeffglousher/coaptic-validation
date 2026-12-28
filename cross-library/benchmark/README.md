@@ -149,11 +149,11 @@ python -B plugtest_census.py "$archive" --sha256 "$digest" \
 Get the [run ID and attempt](https://docs.github.com/en/actions/reference/workflows-and-actions/variables)
 from the workflow that uploaded the archive. A rerun keeps the run ID and
 increments the attempt. Supply both values and the source commits independently
-of the ZIP. The reader checks all four values on every version 12 receipt.
+of the ZIP. The reader checks all four values on every version 14 receipt.
 It lists only present, matching groups in `bound_groups`. A missing group
 still counts as missing even when the expected run is known.
 
-For local version 11 receipts, replace `--acquisition` and its value with
+For local version 13 receipts, replace `--acquisition` and its value with
 `--unbound`. The inventory then shows a null acquisition and no bound groups.
 
 For older suite revisions with a Coaptic-only DTLS_03 server, also pass
@@ -166,6 +166,8 @@ For the fixture with stock cancellation but no stock restart, use
 `--pre-reset` with `--unbound` (version 7) or `--acquisition` (version 8).
 For the fixture with stock restart but no stock OBS_11 server, use
 `--pre-loss` with `--unbound` (version 9) or `--acquisition` (version 10).
+For the loss fixture before the stock OBS_04 server, use
+`--pre-refresh` with `--unbound` (version 11) or `--acquisition` (version 12).
 Choose the roster from the pinned source. Earlier fixtures
 permit skips and refuse passes for unavailable roles. The current fixture
 requires both directions to run. Every group in an archive must use the
@@ -181,8 +183,8 @@ claimed outcome.
 Run [plugtest_history.py](plugtest_history.py) with two to eight independently
 pinned archives. Supply the ZIP digest, tested suite and Coaptic commits,
 workflow run and attempt, then the hosted receipt version from that suite
-revision. Use 2, 4, 6, 8, 10 or 12 as described above. The example compares
-the stock restart roster with the current loss roster.
+revision. Use 2, 4, 6, 8, 10, 12 or 14 as described above. The example compares
+the stock client restart roster with the loss roster.
 
 ```sh
 python -B plugtest_history.py --out comparison \
@@ -223,9 +225,39 @@ For CORE_10 through CORE_12, `WRONG_TOKEN_LENGTH` means the request missed
 the test condition. It receives no pass credit and exits with status 1.
 Historical CORE_10 and CORE_12 receipts alone cannot prove token length.
 
+## Replay an Observe server restart
+
+Use the original version 14 archive with [observe_refresh_replay.py](observe_refresh_replay.py).
+
+```sh
+python -B observe_refresh_replay.py "$archive" --sha256 "$digest" \
+  --suite "$suite_commit" --library "$library_commit" --acquisition "$run.$attempt"
+```
+
+Read each scheduled `receipt` beside its packet `status`. The three scheduled
+directions have separate captures. The two focused controls have no receipt
+and cannot replace a missing trial. Repeated copies of either observation
+phase invalidate the comparison, even with changed times or endpoints.
+
+CoAP#4 OBS_04 uses a 160-second wait for the default Max-Age. The
+stock server capture also includes six publisher PUTs. The fourth seeds
+changed content on the restarted server before the wait. Read
+`restart_put_to_refresh_us` and `last_change_to_refresh_us` separately.
+`repeated_server_mids` measures server sends on the same observer route.
+A repeated ID before the 247-second default exchange lifetime fails this
+profile. A value exactly at a timing boundary remains unresolved at PCAP
+resolution. A definite metadata or ID failure stays visible alongside
+that uncertainty. Client receipt times cannot establish server ID reuse.
+
+An ACK proves no application delivery by itself. The live fixture checks
+each callback against its packet. These are controlled refresh requests
+on loopback. The test does not establish automatic renewal or persistence
+through a device reboot. Exit 1 preserves failures, gaps and uncertainty.
+
 ## Replay notification and acknowledgment loss
 
 Use the version 12 archive for both mixed directions of CoAP#4 OBS_11.
+For the server refresh roster, add `--receipt-version 14`.
 
 ```sh
 python -B observe_loss_replay.py "$archive" --sha256 "$digest" \
@@ -255,9 +287,10 @@ these failures, missing histories and inconclusive cases visible.
 
 ## Replay an Observe client restart
 
-For hosted versions 10 and 12, check the two scheduled mixed directions
+For hosted versions 10, 12 and 14, check the two scheduled mixed directions
 and three separate controls against the original packet histories.
-Use `--receipt-version 12` for the loss roster. The default remains 10.
+Use `--receipt-version 12` for loss or `--receipt-version 14` for server refresh.
+The default remains 10.
 
 ```sh
 python -B observe_restart_replay.py "$archive" --sha256 "$digest" \
@@ -284,7 +317,8 @@ a hardware reboot or compliance beyond this fixture.
 
 Use the upload digest, tested suite and library commits, and run and attempt
 numbers from the job. The hosted OBS_12 reader accepts receipt versions
-8, 10 and 12. The default remains version 8 for older archives. Use
+8, 10, 12 and 14. Use `--receipt-version 14` for the server refresh roster.
+The default remains version 8 for older archives. Use
 `--receipt-version 10` for the stock restart roster and `--receipt-version 12`
 for the loss roster. It reads the original ZIP without extracting it.
 

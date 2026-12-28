@@ -50,7 +50,7 @@ def archive(change=None):
     obs = hosted()["OBS"]
     obs["schema"] = "plugtest-census/10"
     for row in obs["rows"]:
-        if row["id"] == "TD_COAP_OBS_11" and row["server"] == "coap-rs":
+        if row["id"] in ("TD_COAP_OBS_04", "TD_COAP_OBS_11") and row["server"] == "coap-rs":
             row["status"] = "SKIP"
     for row in obs["rows"]:
         if row["id"] == "TD_COAP_OBS_06" and row["client"] != row["server"]:

@@ -498,7 +498,7 @@ TD requirements and RFC7959 section 2.6 are tracked in
 
 ### Observe recovery after server state loss
 
-Literal TD_COAP_OBS_04 uses a bounded control that rebuilds the server App while
+TD_COAP_OBS_04 with a Coaptic server rebuilds the server App while
 retaining the UDP socket, then confirms completion. After two acknowledged CON
 notifications, the server loses its observation state and cannot deliver another
 update. Both clients remain active for 160 real seconds before refreshing
@@ -508,6 +508,22 @@ notification's default Max-Age (60 seconds) plus MAX_LATENCY (100 seconds), with
 clock acceleration. It also exceeds RFC7641's 128-second ordering window so the
 reset server sequence can be accepted. The core does not schedule refresh itself.
 
+The stock coap 0.28.1 server runs on a disposable Tokio runtime. The adapter
+keeps a bound UDP socket, drops all server tasks and starts a new observer.
+A separate publisher alternates six PUTs to /obs. PUT 4 seeds the new server
+with changed content before the 160-second quiet period. A controlled refresh
+then requests that content. Each of the two changes after refresh requires
+both a wire ACK and a matching application delivery. An application timeout
+on PUT 5 does not cancel PUT 6. This tests explicit refresh on IPv4 loopback.
+It gives no credit for an automatic refresh policy or a physical reboot.
+
+[CoAP#4 OBS_04](../../tests/plugtest/td-coap4/block.yml#L440) supplies the wait.
+[RFC 7641 section 3.3.1](https://www.rfc-editor.org/rfc/rfc7641#section-3.3.1)
+allows a client to refresh. The suite uses the same token and request options.
+The default [exchange lifetime](https://www.rfc-editor.org/rfc/rfc7252#section-4.8.2)
+is 247 seconds. Check server CON Message IDs across the reset against this
+interval, separately from client GET IDs and the ACKs that echo them.
+
 The twelve-datagram grader requires unchanged endpoints/token/request options,
 a distinct refresh MID, the elapsed capture interval, reset sequence zero, and
 two complete acknowledged CON notifications both before and after reset. Fifteen
@@ -515,7 +531,10 @@ trace mutations refuse altered ownership, bodies, missing packets or early refre
 Short adapter tests cover identity mismatch without traffic, occupied/missing
 reset control, same-endpoint silence after reset and valid registration recovery.
 `COAPTIC_OBSERVE_CAPTURE_DIR` retains `obs-04-coaptic.pcap` and
-`obs-04-coap-rs.pcap`. Each run uses one unprotected loopback observer. Tracked in
+`obs-04-coap-rs.pcap` for the two focused controls. The group retains
+`obs-04-coaptic-scheduled.pcap`, `obs-04-coap-rs-scheduled.pcap` and
+`obs-04-coap-rs-server.pcap`. The last file includes all six PUTs and replies.
+Each run uses one unprotected loopback observer. Tracked in
 [#436](https://github.com/jeffglousher/coaptic/issues/436).
 
 ### Observe termination after the client stops processing
