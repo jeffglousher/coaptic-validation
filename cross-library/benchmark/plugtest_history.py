@@ -12,8 +12,7 @@ import plugtest_census as census
 from observe_block_replay import LIMIT, require
 
 
-VERSIONS = {"2": dict(legacy_dtls=True), "4": dict(pre_update=True),
-            "6": dict(pre_cancel=True), "8": dict(pre_reset=True), "10": dict(pre_loss=True), "12": dict(pre_refresh=True), "14": dict(pre_terminal=True), "16": {}}
+VERSIONS = census.HOSTED
 FAMILY = {"CORE": "base", "BLOCK": "block", "OBS": "block", "LINK": "link", "DTLS": "dtls"}
 SCOPE = ("Hosted harness receipts for the default Coaptic and coap-rs directions. "
          "These archives do not establish a peer build identity, packet-level compliance, "
