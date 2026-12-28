@@ -810,6 +810,39 @@ zero even when the evidence contains a measured failure. Add
 An unexpected digest or failed test is an audit error. Historical records
 stay bound to the corresponding revision of this procedure.
 
+## Check original RFC references
+
+From this directory, use unmodified RFC Editor plain-text files for the
+34 entries under `originals` in [the source map](rfc_source_map.json).
+Keep the original bytes under lowercase names such as
+[rfc7252.txt](https://www.rfc-editor.org/rfc/rfc7252.txt).
+Save the [errata index](https://www.rfc-editor.org/api/v1/errata.json) locally.
+Keep the same input files for replay and choose a new output directory.
+
+```sh
+python -B audit_sources.py "$texts" --index "$feed" --out "$new"
+python -B audit_sources.py "$texts" --index "$feed" --out "$new" --verify
+```
+
+The check compares all 71 reviewed reports in scope and records the complete
+input digest. Use `audit_errata.py --index "$feed"` to require the exact archived
+index or `audit_errata.py --live` to check the current scope for changes.
+Review any changed source before updating the pins.
+
+Start with `summary.md` for the 30 cases, supplemental references and the
+original lines for 20 verified corrections. The record separates a reviewed
+link from a line overlap. An overlap alone says nothing about applicability.
+`positions.csv` lists 2,831 keyword locations and 497 contextual passages.
+Line numbers count from one with LF boundaries. The 869 rows in `sections.csv`
+distinguish exact citations, broader references, additional references and
+locations outside the list. A section range stops at the next heading.
+
+The canonical `record.json` also records the 14 profiles, 88 Plugtest
+descriptions and 177 scheduled CoAP directions. Check execution separately
+with the [hosted census](#reconcile-the-hosted-plugtest-schedule). Related
+descriptions can use different roles and fixtures. A keyword can occur in
+an example. Neither grants test coverage, pass credit or an exclusion.
+
 ## Run and read the report
 
 From the validation repository root, with Rust, Git, Python 3.11+, Go 1.26.2+, CMake 3.20+ and a C compiler:
