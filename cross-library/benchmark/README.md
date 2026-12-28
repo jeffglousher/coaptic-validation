@@ -5,6 +5,51 @@ including Coaptic in the client and server roles. The benchmark measures a
 host-based unicast UDP profile. It records evidence by case, version, role and
 adapter configuration.
 
+## Replay two-way POST transfers
+
+Run `python direct_post.py ROOT --plan PLAN.json --finish-sha256 PIN --out NEW`
+here with a private, independently pinned direct study. Add `--verify` to
+recompute and check an existing export without writing. Exit 0 means all
+16 traces meet this fixture. Exit 1 preserves one or more fixture failures.
+Exit 2 means the replay or export could not be verified.
+
+The [direct harness](../../crates/coaptic-plugtest/README.md) supplies
+`direct-matrix/3` results and synthetic UDP captures. Pin one interop binary.
+Use a fresh `COAPTIC_DIRECT_CAPTURE_DIR` for each run. Set
+`COAPTIC_DIRECT_ORDER` to forward then reverse for `td_coap_direct`, then
+repeat both orders for `td_coap_retrievals`. Invoke the binary with the test
+name and `--exact --ignored --test-threads=1 --nocapture`. Keep the following
+acquisition records privately. The harness alone does not generate receipts.
+
+* Freeze PLAN.json before testing. Record full Git IDs in `revision`, `tree`
+  and `core` for the suite commit, suite tree and Coaptic commit. Include
+  `orders`, `cases` and `pairs` in the exact order defined by ORDERS, DIRECT
+  and PAIRS in [direct_post.py](direct_post.py). Repeat these fields in
+  `supplement` with EXTENDED cases, `bytes` 3000 and `minimum_response_blocks` 3.
+* Use SHA-256 of exact file bytes in lowercase hex for all file references.
+  Under ROOT, `build/inputs.json` records the plan digest in `schedule`.
+  `build/receipt.json` references those inputs in `start` and `interop.exe`
+  in `ids.interop`. Record the plan, build receipt and acquisition script
+  `run.py` in `measurement/start.json` as `schedule`, `build` and `runner`.
+* Under `measurement`, name the four capture directories `forward`, `reverse`,
+  `intermediate-forward` and `intermediate-reverse`. Beside each, retain a
+  same-stem `.log` and `.json` receipt with `image` set to `interop`, binary
+  `sha256`, argument array `args`, process `rc`, Unix nanoseconds `start` and
+  `end`, log digest `log` and a `files` map of every capture and results file
+  name to digest. Bind `start.json` in `finish.json` under `pre`, the first two
+  receipt digests in `proof` and the last two in `extended`. Keep the digest
+  of `finish.json` separately as PIN.
+
+The reader checks all 328 file positions and replays only TD_COAP_BLOCK_05.
+Each 2,000-byte upload uses 1,024-byte blocks. The response requires one
+retrieval at 2,000 bytes and two at 3,000 bytes. Inspect the Markdown summary,
+the per-retrieval CSV and the canonical JSON together. A repeated request body,
+a cleared atomic Continue bit and changed retained options can overlap.
+A missing Size1 on retrieval fails this fixture's literal retention check.
+Keep those conclusions scoped to the specific direct runs. The receipt chain
+checks integrity relative to PIN. It cannot prove a build origin or client
+delivery, or explain a hosted verdict.
+
 ## Exercise FETCH response repair
 
 The [Q-Block2 server checks](Q2-FETCH.md) compare the received body and
