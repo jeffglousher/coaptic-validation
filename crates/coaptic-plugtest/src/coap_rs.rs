@@ -1055,32 +1055,44 @@ fn check_stock_refresh(
         return Err("OBS_04 refreshed application response".into());
     }
     let mut missing = Vec::new();
-    for (step, body, index) in [(5, site::OBS_BODY, 8), (6, site::OBS_BODY_2, 10)] {
-        std::thread::sleep(Duration::from_millis(20));
-        publish(step, body)?;
-        match client.take_notification(Duration::from_secs(4)) {
-            Ok(value)
-                if value.payload == body
-                    && matches_delivery(&client.take_capture().snapshot(), index, &value) => {}
-            Ok(_) => return Err("OBS_04 wrong application change after refresh".into()),
-            // An ACK can reach the server even when no application value was
-            // delivered. Preserve that failure and attempt the other change.
-            Err(e) if e.0 == "timeout waiting for response" => missing.push(step),
-            Err(e) => return Err(e),
+    let check = (|| -> Result<(), PeerError> {
+        for (step, body, index) in [(5, site::OBS_BODY, 8), (6, site::OBS_BODY_2, 10)] {
+            std::thread::sleep(Duration::from_millis(20));
+            publish(step, body)?;
+            match client.take_notification(Duration::from_secs(4)) {
+                Ok(value)
+                    if value.payload == body
+                        && matches_delivery(&client.take_capture().snapshot(), index, &value) => {}
+                Ok(_) => return Err("OBS_04 wrong application change after refresh".into()),
+                // An ACK can reach the server even when no application value was
+                // delivered. Preserve that failure and attempt the other change.
+                Err(e) if e.0 == "timeout waiting for response" => missing.push(step),
+                Err(e) => return Err(e),
+            }
+            client.observe_quiet_for(Duration::from_millis(100))?;
         }
-        client.observe_quiet_for(Duration::from_millis(100))?;
+        drop(server);
+        let observed = crate::grade::stock_refresh_observer(&log.snapshot())
+            .map_err(|_| PeerError("OBS_04 cannot correlate incomplete server trace".into()))?;
+        let received = client.take_capture().snapshot();
+        if client.local_addr() != Some(endpoint) || received.len() != 12 {
+            return Err("OBS_04 client endpoint or tap".into());
+        }
+        crate::grade::refresh_taps(&received, &observed)?;
+        Ok(())
+    })();
+    refresh_result(&missing, check)
+}
+
+fn refresh_result(missing: &[u8], check: Result<(), PeerError>) -> Result<(), PeerError> {
+    if missing.is_empty() {
+        return check;
     }
-    drop(server);
-    let observed = crate::grade::stock_refresh_observer(&log.snapshot())?;
-    let received = client.take_capture().snapshot();
-    if client.local_addr() != Some(endpoint) || received.len() != 12 {
-        return Err("OBS_04 client endpoint or tap".into());
+    let failure = format!("OBS_04 no application delivery for PUT steps {missing:?}");
+    match check {
+        Ok(()) => Err(failure.into()),
+        Err(e) => Err(format!("{failure}. {e}").into()),
     }
-    crate::grade::refresh_taps(&received, &observed)?;
-    if !missing.is_empty() {
-        return Err(format!("OBS_04 no application delivery for PUT steps {missing:?}").into());
-    }
-    Ok(())
 }
 
 // coap 0.28.1 forwards plain GETs to the application. Keep this server's
@@ -1585,7 +1597,11 @@ struct SeparateListener {
     response_tx: tokio::sync::mpsc::UnboundedSender<(Vec<u8>, SocketAddr)>,
 }
 
-fn matches_delivery(packets: &[crate::pcap::Packet], index: usize, value: &ClientResponse) -> bool {
+pub(crate) fn matches_delivery(
+    packets: &[crate::pcap::Packet],
+    index: usize,
+    value: &ClientResponse,
+) -> bool {
     packets
         .get(index)
         .and_then(|p| coaptic::message::decode(&p.bytes).ok())
@@ -1787,6 +1803,18 @@ impl SeparateListener {
 #[cfg(test)]
 mod observe_tests {
     use super::*;
+
+    #[test]
+    fn refresh_contract_preserves_timeouts_alongside_subsequent_errors() {
+        let err = refresh_result(&[5], Err("late change".into())).unwrap_err();
+        assert_eq!(
+            err.0,
+            "OBS_04 no application delivery for PUT steps [5]. late change"
+        );
+        assert!(refresh_result(&[5, 6], Ok(())).is_err());
+        assert!(refresh_result(&[], Err("unexpected".into())).is_err());
+        refresh_result(&[], Ok(())).unwrap();
+    }
 
     #[test]
     fn observe_loss_allows_only_the_queued_ack_crossing_on_failure() {

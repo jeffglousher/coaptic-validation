@@ -814,7 +814,8 @@ fn grade_observe_server_reset(packets: &[Packet]) -> Result<(), String> {
             // A retransmission is evidence, never an extra copy to discard.
             let (client, server) = packets.split_at(12);
             refresh_taps(client, server)?;
-            grade_refresh(client, false)?;
+            // Arrival jitter is not evidence of a short server send interval.
+            refresh_wait(client)?;
             grade_refresh(server, false)
         }
         _ => Err("OBS04 requires one or two complete ordered taps".into()),
@@ -878,6 +879,15 @@ fn grade_refresh(ordered: &[Packet], changed_seed: bool) -> Result<(), String> {
     {
         return Err("OBS04 same endpoint, token and request identity refresh".into());
     }
+    refresh_wait(ordered)?;
+    if restarted.observe() != Some(Ok(0)) || last.observe() != Some(Ok(2)) {
+        return Err("OBS04 reset sequence was not exercised".into());
+    }
+    refresh_grade_series(ordered, changed_seed)
+}
+
+fn refresh_wait(ordered: &[Packet]) -> Result<(), String> {
+    let last = decode(&ordered[4].bytes).map_err(|_| "OBS04 last notification")?;
     let max_age = match last.max_age() {
         Some(Ok(age)) => age,
         None => 60,
@@ -887,9 +897,10 @@ fn grade_refresh(ordered: &[Packet], changed_seed: bool) -> Result<(), String> {
     if ordered[6].t_ns.saturating_sub(ordered[4].t_ns) < wait_ns {
         return Err("OBS04 refresh before real Max-Age plus MAX_LATENCY".into());
     }
-    if restarted.observe() != Some(Ok(0)) || last.observe() != Some(Ok(2)) {
-        return Err("OBS04 reset sequence was not exercised".into());
-    }
+    Ok(())
+}
+
+fn refresh_grade_series(ordered: &[Packet], changed_seed: bool) -> Result<(), String> {
     // RFC 7252 sections 4.4 and 4.8.2. Check the sender's CONs across
     // the reset. Client GETs and the ACKs echoing them have a separate scope.
     let mut faults = Vec::new();
@@ -3089,8 +3100,8 @@ mod observe_reset_tests {
         let mut duplicate = early.clone();
         duplicate.insert(1, early[1].clone());
         assert!(grade_observe_server_reset(&duplicate).is_err());
-        let mut dual = early.clone();
-        dual.extend(early);
+        let mut dual = trace.clone();
+        dual.extend(trace);
         assert!(grade_observe_server_reset(&dual).is_err());
         for packet in &mut dual[12..] {
             if packet.src == c {
@@ -3100,6 +3111,15 @@ mod observe_reset_tests {
             }
         }
         grade_observe_server_reset(&dual).unwrap();
+        dual[2].t_ns += 2;
+        grade_observe_server_reset(&dual).unwrap();
+        dual[14].t_ns += 1;
+        assert!(
+            grade_observe_server_reset(&dual)
+                .unwrap_err()
+                .contains("MID")
+        );
+        dual[14].t_ns -= 1;
         dual[19].bytes[4] ^= 1;
         assert!(grade_observe_server_reset(&dual).is_err());
     }

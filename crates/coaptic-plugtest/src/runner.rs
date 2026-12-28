@@ -970,13 +970,18 @@ fn observe_server_reset(
     let mut request = ClientRequest::get(&["obs"]);
     request.observe = Some(0);
     let initial = client.begin_observe(dest, &request)?;
-    if initial.payload != site::OBS_BODY {
+    if initial.payload != site::OBS_BODY
+        || !crate::coap_rs::matches_delivery(&server.take_capture().snapshot(), 1, &initial)
+    {
         return Err(PeerError("OBS04 initial body".into()));
     }
     let client_endpoint = client.local_addr();
-    for body in [site::OBS_BODY_2, site::OBS_BODY] {
+    for (index, body) in [(2, site::OBS_BODY_2), (4, site::OBS_BODY)] {
         server.notify_confirmable(&["obs"], body)?;
-        if client.take_notification(Duration::from_secs(3))?.payload != body {
+        let value = client.take_notification(Duration::from_secs(3))?;
+        if value.payload != body
+            || !crate::coap_rs::matches_delivery(&server.take_capture().snapshot(), index, &value)
+        {
             return Err(PeerError("OBS04 initial notification".into()));
         }
         client.observe_quiet_for(Duration::from_millis(20))?;
@@ -989,12 +994,18 @@ fn observe_server_reset(
     // Poll continuously: any unwanted application delivery aborts the quiet interval.
     client.observe_quiet_for(OBSERVE_RESET_WAIT)?;
     let refreshed = client.request_on_observe(dest, &request)?;
-    if refreshed.payload != site::OBS_BODY || client.local_addr() != client_endpoint {
+    if refreshed.payload != site::OBS_BODY
+        || !crate::coap_rs::matches_delivery(&server.take_capture().snapshot(), 7, &refreshed)
+        || client.local_addr() != client_endpoint
+    {
         return Err(PeerError("OBS04 refresh body/endpoint".into()));
     }
-    for body in [site::OBS_BODY_2, site::OBS_BODY] {
+    for (index, body) in [(8, site::OBS_BODY_2), (10, site::OBS_BODY)] {
         server.notify_confirmable(&["obs"], body)?;
-        if client.take_notification(Duration::from_secs(3))?.payload != body {
+        let value = client.take_notification(Duration::from_secs(3))?;
+        if value.payload != body
+            || !crate::coap_rs::matches_delivery(&server.take_capture().snapshot(), index, &value)
+        {
             return Err(PeerError("OBS04 renewed notification".into()));
         }
         client.observe_quiet_for(Duration::from_millis(20))?;
